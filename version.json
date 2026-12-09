@@ -1,5 +1,5 @@
 {
-  "version": "2.1",
-  "apk": "artifacts/penki-2.1.apk",
-  "notes": "Vertinime pastabų laukas dabar 5 balams lieka sulenktas, o 4 ir mažiau – atsiveria automatiškai."
+  "version": "2.2",
+  "apk": "artifacts/penki-2.2.apk",
+  "notes": "Material You (Material 3) dizainas: tamsiai žalios ir smėlio toninės kortelės, tvarkinga šviesi ir tamsi tema, pataisytas tamsus fonas bei bandomasis pranešimas."
 }

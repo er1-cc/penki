@@ -11,10 +11,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
@@ -22,9 +19,7 @@ import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
@@ -34,111 +29,150 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
- * „penki“ paletė: šiltas smėlis (beige) kaip pagrindas ir gili tamsiai miško
- * žalia kaip akcentas. Auksinė žalvaros (brass) detalė naudojama tik labai
- * saikingai – smulkiems ženkliukams ir akcentams.
+ * „penki“ paletė Material You (Material 3) tonaliniais atspalviais:
+ * gili tamsiai miško žalia – pagrindinė spalva, šiltas smėlis (beige) –
+ * paviršiai ir fonas, žalvarinė (brass) – trečioji spalva akcentams.
+ *
+ * Spalvos išdėstytos tonais: 10 (tamsiausia) … 95 (šviesiausia), todėl
+ * šviesi ir tamsi temos naudoja tuos pačius tonus, tik skirtingus žingsnius.
  */
 object PenkiPalette {
-    val Cream = Color(0xFFFDF8EF)
-    val Paper = Color(0xFFF8F1E3)
-    val Beige = Color(0xFFF1E7D6)
-    val BeigeDeep = Color(0xFFE7DAC4)
-    val Sand = Color(0xFFDCC9A8)
-    val SandDeep = Color(0xFFC8B189)
+    // Smėlio / neutralūs tonai
+    val Cream = Color(0xFFFDF8EF)      // 99
+    val Paper = Color(0xFFF8F1E3)      // 96
+    val Beige = Color(0xFFF2E9D8)      // 94
+    val BeigeDeep = Color(0xFFE8DCC5)  // 90
+    val Sand = Color(0xFFD9C7A8)       // 80
+    val SandDeep = Color(0xFFC2AC85)   // 70
 
-    val Brass = Color(0xFFB08A4A)
-    val BrassSoft = Color(0xFFE3CB9E)
+    // Žalvaris (tertiary)
+    val Brass = Color(0xFF8A6A34)      // 40
+    val BrassSoft = Color(0xFFE3C79A)  // 80
 
-    val Forest = Color(0xFF10291F)
-    val ForestMid = Color(0xFF1B4636)
-    val ForestSoft = Color(0xFF2F6B53)
-    val Moss = Color(0xFF5C8F76)
-    val Jade = Color(0xFF93C1A9)
-    val Mist = Color(0xFFE7F0E9)
+    // Miško žalia (primary)
+    val Forest = Color(0xFF10352A)     // 20
+    val ForestMid = Color(0xFF1F4D3A)  // 30
+    val ForestSoft = Color(0xFF34705A) // 45
+    val Moss = Color(0xFF6E9A84)       // 60
+    val Jade = Color(0xFFA5D4B9)       // 80
+    val Mist = Color(0xFFC9E8D5)       // 90
 
-    val Ink = Color(0xFF14211B)
-    val InkSoft = Color(0xFF4C5C52)
+    val Ink = Color(0xFF171E18)
+    val InkSoft = Color(0xFF46524B)
     val Error = Color(0xFF8C2F2F)
-    val ErrorInk = Color(0xFF6E2424)
+    val ErrorInk = Color(0xFF5A1616)
 
-    val Night = Color(0xFF0A1913)
-    val NightSurface = Color(0xFF11291F)
-    val NightLine = Color(0xFF284337)
+    // Tamsūs tonai
+    val Night = Color(0xFF08150F)
+    val NightSurface = Color(0xFF0E2017)
+    val NightLine = Color(0xFF2A4434)
 }
 
-/** Tamsiai žalios „šviesos“ gradientas – mygtukams, ženkliukams ir aktyviems elementams. */
+/** Pagrindinė žalia – branduolio ženkle, mygtukuose ir aktyviuose elementuose. */
 val ForestGradient: Brush = Brush.linearGradient(
-    listOf(PenkiPalette.ForestSoft, PenkiPalette.ForestMid, PenkiPalette.Forest)
+    listOf(PenkiPalette.ForestSoft, PenkiPalette.ForestMid)
 )
 
+/**
+ * Šviesi tema: dramblio kaulo smėlis paviršiuose, miško žalia – primary tone,
+ * žalvaris – trečiasis akcentas. surfaceContainer* tonai naudojami kortelėms.
+ */
 private val LightColors = lightColorScheme(
-    primary = PenkiPalette.Forest,
+    primary = PenkiPalette.ForestMid,
     onPrimary = PenkiPalette.Cream,
     primaryContainer = PenkiPalette.Mist,
-    onPrimaryContainer = PenkiPalette.Forest,
-    secondary = PenkiPalette.ForestSoft,
+    onPrimaryContainer = Color(0xFF07281B),
+    secondary = Color(0xFF4F6B59),
     onSecondary = PenkiPalette.Cream,
-    secondaryContainer = PenkiPalette.Mist,
-    onSecondaryContainer = PenkiPalette.Forest,
+    secondaryContainer = Color(0xFFDCE9DF),
+    onSecondaryContainer = Color(0xFF0D2418),
     tertiary = PenkiPalette.Brass,
     onTertiary = PenkiPalette.Cream,
-    background = PenkiPalette.Beige,
+    tertiaryContainer = Color(0xFFF0DFC0),
+    onTertiaryContainer = Color(0xFF2A1E05),
+    background = Color(0xFFF5EDDD),
     onBackground = PenkiPalette.Ink,
     surface = PenkiPalette.Cream,
     onSurface = PenkiPalette.Ink,
     surfaceVariant = PenkiPalette.BeigeDeep,
     onSurfaceVariant = PenkiPalette.InkSoft,
-    surfaceTint = PenkiPalette.Forest,
-    outline = PenkiPalette.SandDeep,
-    outlineVariant = Color(0xFFD9CCB6),
+    surfaceTint = PenkiPalette.ForestMid,
+    surfaceDim = Color(0xFFDCCFB7),
+    surfaceBright = Color(0xFFFFFCF6),
+    surfaceContainerLowest = Color(0xFFFFFDF8),
+    surfaceContainerLow = PenkiPalette.Paper,
+    surfaceContainer = Color(0xFFF3EAD9),
+    surfaceContainerHigh = Color(0xFFEEE3CF),
+    surfaceContainerHighest = PenkiPalette.BeigeDeep,
+    outline = Color(0xFF7C8474),
+    outlineVariant = Color(0xFFD3C7AF),
+    inverseSurface = Color(0xFF22302A),
+    inverseOnSurface = Color(0xFFF3F0E4),
+    inversePrimary = PenkiPalette.Jade,
     error = PenkiPalette.Error,
     onError = PenkiPalette.Cream,
-    errorContainer = Color(0xFFF4E1DA),
+    errorContainer = Color(0xFFF7DED6),
     onErrorContainer = PenkiPalette.ErrorInk
 )
 
+/**
+ * Tamsi tema: naktinė miško žalia fone, šviesus alyvuogių žalias primary
+ * tonas, kad tekstas ir mygtukai liktų įskaitomi.
+ */
 private val DarkColors = darkColorScheme(
-    primary = Color(0xFFD8E8DD),
-    onPrimary = PenkiPalette.Forest,
-    primaryContainer = PenkiPalette.ForestMid,
-    onPrimaryContainer = PenkiPalette.Cream,
-    secondary = PenkiPalette.Jade,
-    onSecondary = PenkiPalette.Night,
-    secondaryContainer = PenkiPalette.NightLine,
-    onSecondaryContainer = PenkiPalette.Cream,
+    primary = PenkiPalette.Jade,
+    onPrimary = Color(0xFF06231A),
+    primaryContainer = Color(0xFF24503C),
+    onPrimaryContainer = PenkiPalette.Mist,
+    secondary = Color(0xFFB4CBBB),
+    onSecondary = Color(0xFF10241A),
+    secondaryContainer = Color(0xFF2B4536),
+    onSecondaryContainer = Color(0xFFD6E8DA),
     tertiary = PenkiPalette.BrassSoft,
-    onTertiary = PenkiPalette.Night,
+    onTertiary = Color(0xFF2A1E05),
+    tertiaryContainer = Color(0xFF574224),
+    onTertiaryContainer = Color(0xFFF7E2BE),
     background = PenkiPalette.Night,
-    onBackground = PenkiPalette.Cream,
+    onBackground = Color(0xFFE8EFE6),
     surface = PenkiPalette.NightSurface,
-    onSurface = PenkiPalette.Cream,
+    onSurface = Color(0xFFE8EFE6),
     surfaceVariant = PenkiPalette.NightLine,
-    onSurfaceVariant = Color(0xFFC0D2C7),
+    onSurfaceVariant = Color(0xFFC0D2C5),
     surfaceTint = PenkiPalette.Jade,
+    surfaceDim = PenkiPalette.Night,
+    surfaceBright = Color(0xFF243D2D),
+    surfaceContainerLowest = Color(0xFF050F0A),
+    surfaceContainerLow = Color(0xFF0E1F16),
+    surfaceContainer = Color(0xFF12271C),
+    surfaceContainerHigh = Color(0xFF173023),
+    surfaceContainerHighest = Color(0xFF1D3929),
     outline = Color(0xFF6F8A7C),
     outlineVariant = PenkiPalette.NightLine,
+    inverseSurface = Color(0xFFE8EFE6),
+    inverseOnSurface = Color(0xFF10241A),
+    inversePrimary = PenkiPalette.ForestMid,
     error = Color(0xFFE9A8A8),
     onError = Color(0xFF3B0B0B),
     errorContainer = Color(0xFF4A2020),
     onErrorContainer = Color(0xFFFFDAD6)
 )
 
+/** Material You formos: švelniai užapvalinti kampai, kortelėms – 24–28 dp. */
 private val PenkiShapes = Shapes(
-    extraSmall = RoundedCornerShape(10.dp),
-    small = RoundedCornerShape(14.dp),
-    medium = RoundedCornerShape(20.dp),
-    large = RoundedCornerShape(28.dp),
-    extraLarge = RoundedCornerShape(36.dp)
+    extraSmall = RoundedCornerShape(8.dp),
+    small = RoundedCornerShape(12.dp),
+    medium = RoundedCornerShape(16.dp),
+    large = RoundedCornerShape(24.dp),
+    extraLarge = RoundedCornerShape(32.dp)
 )
 
 /**
- * Serifinė šeima antraštėms – suteikia šiltą, „žurnalinį“ charakterį, o
- * tekstas ir sąsaja lieka sausiški ir lengvai skaitomi.
+ * Serifinė šeima antraštėms – suteikia šiltą charakterį, o tekstas ir sąsaja
+ * lieka sausiški ir lengvai skaitomi.
  */
 private val Display = FontFamily.Serif
 
@@ -201,10 +235,9 @@ fun PenkiTheme(
 }
 
 /**
- * Fonas: trys sluoksniai – šiltas vertikalus gradientas, sulieti šviesos lopai
- * (mėlyna–samana viršuje, gili žalia apačioje, smėlis dešinėje) ir švelnus
- * šviesus atspindys viršuje. Nuo Android 12 lopai tikrai suliejami, senesniuose
- * įrenginiuose lieka tik gradientas.
+ * Fonas: vientisas tonalinis pagrindas su švelnia žalia juosta viršuje
+ * (primaryContainer tonas). Be sulietų dėmių – taip, kaip Material You
+ * apibrėžia tonalinius paviršius.
  */
 @Composable
 fun PenkiBackground(content: @Composable BoxScope.() -> Unit) {
@@ -214,149 +247,61 @@ fun PenkiBackground(content: @Composable BoxScope.() -> Unit) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    0f to if (dark) PenkiPalette.Night else PenkiPalette.Cream,
-                    0.55f to scheme.background,
-                    1f to if (dark) PenkiPalette.Night else PenkiPalette.BeigeDeep
-                )
-            )
+            .background(scheme.background)
     ) {
-        // Šiltas rytinis atspindys viršuje.
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(440.dp)
+                .height(360.dp)
                 .background(
                     Brush.verticalGradient(
-                        0f to if (dark) PenkiPalette.ForestSoft.copy(alpha = 0.22f)
-                        else Color.White.copy(alpha = 0.70f),
+                        0f to if (dark) scheme.primaryContainer.copy(alpha = 0.45f)
+                        else scheme.primaryContainer.copy(alpha = 0.55f),
                         1f to Color.Transparent
                     )
                 )
         )
-
-        GlowBlob(
-            color = if (dark) PenkiPalette.ForestSoft.copy(alpha = 0.55f)
-            else PenkiPalette.Moss.copy(alpha = 0.34f),
-            size = 380.dp,
-            offsetX = (-140).dp,
-            offsetY = (-150).dp,
-            blurRadius = 110.dp,
-            alignment = Alignment.TopStart
-        )
-        GlowBlob(
-            color = if (dark) PenkiPalette.ForestMid.copy(alpha = 0.45f)
-            else PenkiPalette.Sand.copy(alpha = 0.65f),
-            size = 340.dp,
-            offsetX = 130.dp,
-            offsetY = 190.dp,
-            blurRadius = 120.dp,
-            alignment = Alignment.BottomEnd
-        )
-        GlowBlob(
-            color = if (dark) PenkiPalette.Jade.copy(alpha = 0.12f)
-            else PenkiPalette.BrassSoft.copy(alpha = 0.30f),
-            size = 260.dp,
-            offsetX = 90.dp,
-            offsetY = (-60).dp,
-            blurRadius = 90.dp,
-            alignment = Alignment.CenterEnd
-        )
-        GlowBlob(
-            color = if (dark) PenkiPalette.ForestSoft.copy(alpha = 0.30f)
-            else PenkiPalette.ForestSoft.copy(alpha = 0.14f),
-            size = 320.dp,
-            offsetX = (-110).dp,
-            offsetY = 120.dp,
-            blurRadius = 100.dp,
-            alignment = Alignment.BottomStart
-        )
-
         content()
     }
 }
 
-@Composable
-private fun BoxScope.GlowBlob(
-    color: Color,
-    size: Dp,
-    offsetX: Dp,
-    offsetY: Dp,
-    blurRadius: Dp,
-    alignment: Alignment
-) {
-    Box(
-        modifier = Modifier
-            .align(alignment)
-            .offset(x = offsetX, y = offsetY)
-            .size(size)
-            .blur(blurRadius)
-            .background(color, CircleShape)
-    )
-}
-
 /**
- * „Frosted glass“ paviršius: permatoma pluta, šviesus viršutinis atspindys,
- * plonas baltas rėmelis ir minkštas žalias šešėlis. Visas turinys lieka
- * skaitomas tiek šviesioje, tiek tamsioje temoje.
+ * Material You kortelė (tonalinis paviršius): surfaceContainerLow fonas,
+ * plonas outlineVariant rėmelis ir labai švelnus šešėlis. Pavadinimas paliktas
+ * senas, kad nereikėtų keisti visų ekranų.
  */
 @Composable
 fun GlassPanel(
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(30.dp),
+    shape: Shape = RoundedCornerShape(24.dp),
     contentPadding: PaddingValues = PaddingValues(18.dp),
     tint: Color? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val scheme = MaterialTheme.colorScheme
-    val dark = scheme.background.luminance() < 0.5f
-    val top = if (dark) scheme.surface.copy(alpha = 0.88f) else Color.White.copy(alpha = 0.80f)
-    val bottom = if (dark) scheme.surface.copy(alpha = 0.66f) else Color.White.copy(alpha = 0.44f)
-    val border = if (dark) Color.White.copy(alpha = 0.14f) else Color.White.copy(alpha = 0.92f)
-    val sheen = if (dark) Color.White.copy(alpha = 0.06f) else Color.White.copy(alpha = 0.34f)
+    val container = tint ?: scheme.surfaceContainerLow
+    val border = if (tint == scheme.primary || tint == scheme.primaryContainer) {
+        Color.Transparent
+    } else {
+        scheme.outlineVariant.copy(alpha = 0.7f)
+    }
 
     Box(
         modifier = modifier
-            .shadow(
-                elevation = 18.dp,
-                shape = shape,
-                clip = false,
-                ambientColor = PenkiPalette.Forest.copy(alpha = 0.18f),
-                spotColor = PenkiPalette.Forest.copy(alpha = 0.24f)
-            )
+            .shadow(elevation = 2.dp, shape = shape, clip = false)
             .clip(shape)
-            .background(
-                when {
-                    tint != null -> Brush.verticalGradient(
-                        listOf(tint.copy(alpha = 0.92f), tint.copy(alpha = 0.70f))
-                    )
-                    else -> Brush.verticalGradient(listOf(top, bottom))
-                }
-            )
+            .background(container)
             .border(1.dp, border, shape)
     ) {
-        // Stiklo atspindys: šviesi juosta viršuje, ištirpstanti į permatomą.
-        Box(
-            modifier = Modifier
-                .matchParentSize()
-                .background(
-                    Brush.verticalGradient(
-                        0f to sheen,
-                        0.30f to Color.Transparent,
-                        1f to Color.Transparent
-                    )
-                )
-        )
         Column(modifier = Modifier.padding(contentPadding), content = content)
     }
 }
 
-/** Stiklinė kortelė – ta pati [GlassPanel], tik su kitokiu numatytuoju formatu. */
+/** Ta pati [GlassPanel], tik su mažesniu vidiniu tarpu – sąrašų kortelėms. */
 @Composable
 fun GlassCard(
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(26.dp),
+    shape: Shape = RoundedCornerShape(24.dp),
     contentPadding: PaddingValues = PaddingValues(0.dp),
     content: @Composable ColumnScope.() -> Unit
 ) {

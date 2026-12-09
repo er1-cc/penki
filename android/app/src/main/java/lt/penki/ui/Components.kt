@@ -121,11 +121,10 @@ fun ProgressRing(
                 drawArc(
                     brush = Brush.sweepGradient(
                         listOf(
-                            PenkiPalette.Jade,
-                            PenkiPalette.Moss,
-                            PenkiPalette.ForestMid,
-                            PenkiPalette.ForestSoft,
-                            PenkiPalette.Jade
+                            scheme.primary,
+                            scheme.tertiary,
+                            scheme.secondary,
+                            scheme.primary
                         )
                     ),
                     startAngle = -90f,
@@ -145,15 +144,9 @@ fun ProgressRing(
 @Composable
 fun NoticeBanner(text: String, isError: Boolean, onDismiss: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
-    val dark = scheme.background.luminanceIsDark()
-    val accent = if (isError) scheme.error else PenkiPalette.ForestSoft
-    val container = when {
-        isError && dark -> scheme.errorContainer.copy(alpha = 0.92f)
-        isError -> Color(0xFFF7E6E1)
-        dark -> scheme.surface.copy(alpha = 0.92f)
-        else -> Color.White.copy(alpha = 0.88f)
-    }
-    val content = if (isError) scheme.error else scheme.onSurface
+    val accent = if (isError) scheme.error else scheme.primary
+    val container = if (isError) scheme.errorContainer else scheme.surfaceContainerHigh
+    val content = if (isError) scheme.onErrorContainer else scheme.onSurface
 
     Row(
         modifier = Modifier
@@ -261,41 +254,37 @@ fun StatPill(label: String, value: String, modifier: Modifier = Modifier) {
     }
 }
 
-/** Pilis (pill) formos skirtuko mygtukas. */
+/** Material You filtro (chip) formos skirtukas: pasirinktas – tonalinis. */
 @Composable
 fun PenkiTab(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val scheme = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(50)
     Box(
         modifier = modifier
-            .clip(RoundedCornerShape(16.dp))
+            .clip(shape)
             .background(
-                if (selected) ForestGradient
-                else Brush.linearGradient(
-                    listOf(
-                        scheme.surface.copy(alpha = 0.80f),
-                        scheme.surface.copy(alpha = 0.50f)
-                    )
-                )
+                if (selected) scheme.secondaryContainer
+                else scheme.surfaceContainerLow
             )
             .border(
                 width = 1.dp,
-                color = if (selected) Color.Transparent else Color.White.copy(alpha = 0.65f),
-                shape = RoundedCornerShape(16.dp)
+                color = if (selected) Color.Transparent else scheme.outlineVariant,
+                shape = shape
             )
             .clickable(role = Role.Tab, onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 9.dp),
+            .padding(horizontal = 16.dp, vertical = 9.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(
             text = text,
             style = MaterialTheme.typography.labelLarge,
-            color = if (selected) PenkiPalette.Cream else scheme.onSurface,
+            color = if (selected) scheme.onSecondaryContainer else scheme.onSurfaceVariant,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
         )
     }
 }
 
-/** Pagrindinis gradientinis mygtukas. */
+/** Pagrindinis (filled) Material You mygtukas: primary tonas, 18 dp kampai. */
 @Composable
 fun ForestButton(
     text: String,
@@ -303,22 +292,12 @@ fun ForestButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true
 ) {
+    val scheme = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(18.dp)
     Box(
         modifier = modifier
-            .shadow(
-                if (enabled) 14.dp else 0.dp,
-                shape,
-                clip = false,
-                ambientColor = PenkiPalette.Forest.copy(alpha = 0.35f),
-                spotColor = PenkiPalette.Forest.copy(alpha = 0.35f)
-            )
             .clip(shape)
-            .background(
-                if (enabled) ForestGradient
-                else Brush.linearGradient(listOf(PenkiPalette.Sand, PenkiPalette.SandDeep))
-            )
-            .border(1.dp, Color.White.copy(alpha = if (enabled) 0.22f else 0.30f), shape)
+            .background(if (enabled) scheme.primary else scheme.surfaceContainerHighest)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(horizontal = 20.dp, vertical = 15.dp),
         contentAlignment = Alignment.Center
@@ -327,12 +306,12 @@ fun ForestButton(
             text = text,
             style = MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.SemiBold,
-            color = if (enabled) PenkiPalette.Cream else PenkiPalette.Ink.copy(alpha = 0.55f)
+            color = if (enabled) scheme.onPrimary else scheme.onSurfaceVariant.copy(alpha = 0.6f)
         )
     }
 }
 
-/** Antrinis mygtukas: permatomas, su plonu žaliu rėmeliu. */
+/** Antrinis (outlined) Material You mygtukas: plonas primary rėmelis. */
 @Composable
 fun GhostButton(
     text: String,
@@ -345,8 +324,12 @@ fun GhostButton(
     Box(
         modifier = modifier
             .clip(shape)
-            .background(scheme.surface.copy(alpha = 0.55f))
-            .border(1.dp, scheme.primary.copy(alpha = if (enabled) 0.30f else 0.15f), shape)
+            .background(Color.Transparent)
+            .border(
+                width = 1.dp,
+                color = if (enabled) scheme.outline else scheme.outlineVariant.copy(alpha = 0.5f),
+                shape = shape
+            )
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(horizontal = 20.dp, vertical = 14.dp),
         contentAlignment = Alignment.Center
@@ -360,7 +343,7 @@ fun GhostButton(
     }
 }
 
-/** Apvalus stiklinis ikonos mygtukas antraštėms. */
+/** Apvalus tonalinis ikonos mygtukas antraštėms. */
 @Composable
 fun SoftIconButton(
     icon: ImageVector,
@@ -373,8 +356,7 @@ fun SoftIconButton(
         modifier = modifier
             .size(42.dp)
             .clip(CircleShape)
-            .background(scheme.surface.copy(alpha = 0.62f))
-            .border(1.dp, Color.White.copy(alpha = 0.65f), CircleShape)
+            .background(scheme.surfaceContainerHighest)
             .clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
@@ -419,11 +401,9 @@ fun monthDay(iso: String?): String {
 fun Color.luminanceIsDark(): Boolean =
     (0.299f * red + 0.587f * green + 0.114f * blue) < 0.5f
 
-/** Minkštas žalias šešėlis bet kokiai formai (logotipo ženklui, plūduriuojantiems elementams). */
-fun Modifier.shadowSoft(shape: Shape, elevation: Dp = 14.dp): Modifier = this.shadow(
+/** Material You toninis šešėlis bet kokiai formai (logotipo ženklui, plaukiojantiems elementams). */
+fun Modifier.shadowSoft(shape: Shape, elevation: Dp = 3.dp): Modifier = this.shadow(
     elevation = elevation,
     shape = shape,
-    clip = false,
-    ambientColor = PenkiPalette.Forest.copy(alpha = 0.30f),
-    spotColor = PenkiPalette.Forest.copy(alpha = 0.34f)
+    clip = false
 )

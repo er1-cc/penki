@@ -4,14 +4,27 @@ Android programėlė mokytojams: po kiekvienos pamokos įvertinamas **klasės el
 neprivalomai pridedamas komentaras. Duomenys saugomi **Supabase** (Postgres + prisijungimas + RLS),
 administratorius mato visų mokytojų vertinimus ir **tik jis gali pakviesti mokytojus**.
 
-Sąsaja – lietuvių kalba.
+Sąsaja – lietuvių kalba, dizainas – **Material You (Material 3)** su tamsiai žalios ir smėlio palete.
+
+## Aprašymas
+
+Trumpai: **penki – mokytojo dienoraštis klasei. Viena pamoka, vienas balas, viena pastaba.**
+
+- **Dizainas** – Material You tonaliniai paviršiai: tamsiai žalia (miško) pagrindinė spalva,
+  smėlio (beige) fonas ir kortelės, žalvaris – smulkiems akcentams. Šviesi ir tamsi tema
+  naudoja tuos pačius spalvų tonus, todėl abu režimai atrodo vienodai.
+- **Tikslas** – per kelias sekundes po pamokos užfiksuoti klasės elgesį, kol įspūdis šviežias.
+- **Kam** – mokyklos mokytojams (vertina) ir administratoriui (kviečia, tvarko tvarkaraštį, mato statistiką).
+- **Kur saugomi duomenys** – Supabase (Postgres), prieiga ribojama RLS taisyklėmis; telefone lieka tik sesija
+  ir pamokų laikai priminimams.
 
 ## Atsisiuntimas
 
 Naujausią APK rasite puslapyje [Releases](https://github.com/er1-cc/penki/releases):
 
-- [penki-2.1.apk](https://github.com/er1-cc/penki/releases/latest) – naujausia versija (naujas smėlio–miško dizainas su stiklo kortelėmis, automatinis naujinimų tikrinimas).
-- Senesnės versijos (`1.0`–`1.4`) taip pat paskelbtos to paties puslapio archyve.
+- [penki-2.2.apk](https://github.com/er1-cc/penki/releases/latest) – naujausia versija (Material You dizainas: tamsiai žalia + smėlis, toninės kortelės, šviesi ir tamsi tema).
+- [penki-2.1.apk](https://github.com/er1-cc/penki/releases) – ankstesnis „stiklo“ dizainas.
+- Senesnės versijos (`1.0`–`2.0`) taip pat paskelbtos to paties puslapio archyve.
 
 Programėlė pati pasitikrina `version.json` ir pasiūlo atsisiųsti naujinį – pranešimas viršuje
 dingsta pats po 10 sekundžių. Patikra atliekama atidarius programą, bet ne dažniau kaip kartą
@@ -23,7 +36,7 @@ naujinimų dabar“**.
 - **Mokytojas**
   - pamokų sąrašas šiandien (1–7 pamokos, standartiniai laikai),
   - vertinimas 1–5 (1 – labai blogas, 5 – labai geras) + neprivalomas komentaras –
-    moderniame „stiklo“ lange, kuriame klasė pasiūloma pagal tvarkaraštį,
+    Material You lange, kuriame klasė pasiūloma pagal tvarkaraštį,
   - dienos suvestinė su progreso žiedu ir pamokų kortelėmis,
   - pastabos: 5 balams laukas lieka sulenktas, 4 ir mažiau – atsiveria automatiškai,
   - klasės pasirinkimas, tos pačios pamokos vertinimo keitimas,

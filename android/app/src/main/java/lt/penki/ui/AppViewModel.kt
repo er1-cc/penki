@@ -1117,15 +1117,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     // ------------------------------------------------------------ nustatymai
 
     fun updateName(name: String) {
-        if (name.isBlank()) return notice("Vardas negali būti tuščias.", true)
+        val clean = name.trim()
+        if (clean.isEmpty()) return notice("Vardas negali būti tuščias.", true)
         viewModelScope.launch {
             _state.update { it.copy(busy = true, notice = null) }
             try {
-                api.updateMyName(name)
+                api.updateMyName(clean)
                 _state.update {
                     it.copy(
                         busy = false,
-                        profile = it.profile?.copy(full_name = name.trim()),
+                        profile = it.profile?.copy(full_name = clean),
                         notice = "Vardas atnaujintas.",
                         noticeIsError = false
                     )

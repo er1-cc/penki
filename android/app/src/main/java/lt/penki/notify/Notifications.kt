@@ -54,7 +54,10 @@ object Notifications {
     fun show(context: Context, lessonNo: Int, teacherId: String = Prefs(context).scheduleTeacherId) {
         if (!canPost(context)) return
         val prefs = Prefs(context)
-        if (teacherId.isBlank() || teacherId != prefs.scheduleTeacherId || !prefs.loggedIn) return
+        if (!prefs.loggedIn) return
+        // Pasenęs aliarmas (kitas mokytojas) praleidžiamas. Tuščias teacherId – bandomasis
+        // pranešimas iš admino debug meniu, kai mokytojo grafiko dar nėra.
+        if (teacherId.isNotBlank() && teacherId != prefs.scheduleTeacherId) return
 
         val intent = Intent(context, MainActivity::class.java).apply {
             putExtra(EXTRA_LESSON, lessonNo)

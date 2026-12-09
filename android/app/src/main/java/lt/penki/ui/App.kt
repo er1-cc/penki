@@ -638,8 +638,7 @@ fun PenkiTextField(
     visualTransformation: VisualTransformation = VisualTransformation.None
 ) {
     val scheme = MaterialTheme.colorScheme
-    val dark = scheme.background.luminanceIsDark()
-    val container = if (dark) scheme.surface.copy(alpha = 0.62f) else Color.White.copy(alpha = 0.58f)
+    val container = scheme.surfaceContainerLowest
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
@@ -651,9 +650,9 @@ fun PenkiTextField(
         shape = RoundedCornerShape(18.dp),
         colors = OutlinedTextFieldDefaults.colors(
             focusedBorderColor = scheme.primary,
-            unfocusedBorderColor = scheme.outline.copy(alpha = 0.45f),
+            unfocusedBorderColor = scheme.outlineVariant,
             focusedContainerColor = container,
-            unfocusedContainerColor = container.copy(alpha = container.alpha * 0.75f),
+            unfocusedContainerColor = scheme.surfaceContainer,
             disabledContainerColor = container,
             cursorColor = scheme.primary,
             focusedLabelColor = scheme.primary,
