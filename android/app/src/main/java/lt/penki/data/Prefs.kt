@@ -70,6 +70,21 @@ class Prefs(context: Context) {
         get() = sp.getLong(KEY_UPDATE_CHECKED_AT, 0L)
         set(value) = sp.edit().putLong(KEY_UPDATE_CHECKED_AT, value).apply()
 
+    /** Vertinimai, kurių nepavyko išsiųsti be interneto (JSON). */
+    var pendingRatings: String
+        get() = sp.getString(KEY_PENDING_RATINGS, "") ?: ""
+        set(value) = sp.edit().putString(KEY_PENDING_RATINGS, value).apply()
+
+    /** Vietinė tvarkaraščio kopija priminimams (JSON). */
+    var myTimetableJson: String
+        get() = sp.getString(KEY_MY_TIMETABLE, "") ?: ""
+        set(value) = sp.edit().putString(KEY_MY_TIMETABLE, value).apply()
+
+    /** Ar mokytojas jau matė supažindinimo ekranus. */
+    var onboardingDone: Boolean
+        get() = sp.getBoolean(KEY_ONBOARDING_DONE, false)
+        set(value) = sp.edit().putBoolean(KEY_ONBOARDING_DONE, value).apply()
+
     val loggedIn: Boolean get() = accessToken.isNotBlank()
 
     fun clearSession() {
@@ -96,5 +111,8 @@ class Prefs(context: Context) {
         const val KEY_LESSON_ENDS_BY_TEACHER = "lesson_ends_by_teacher"
         const val KEY_SCHEDULE_TEACHER_ID = "schedule_teacher_id"
         const val KEY_UPDATE_CHECKED_AT = "update_checked_at"
+        const val KEY_PENDING_RATINGS = "pending_ratings"
+        const val KEY_MY_TIMETABLE = "my_timetable"
+        const val KEY_ONBOARDING_DONE = "onboarding_done"
     }
 }

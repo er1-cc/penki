@@ -42,6 +42,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import lt.penki.data.ScorePalette
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -50,13 +51,7 @@ import java.util.Locale
  * Balų spalvos: nuo gilios plytų raudonos iki miško žalios. Tonai parinkti taip,
  * kad baltas skaičius ant jų turėtų bent 4.5:1 kontrastą (WCAG AA).
  */
-fun scoreColor(score: Int): Color = when (score) {
-    1 -> Color(0xFF8C2F2F)
-    2 -> Color(0xFFA8582F)
-    3 -> Color(0xFF8A6A2A)
-    4 -> Color(0xFF43795E)
-    else -> PenkiPalette.ForestMid
-}
+fun scoreColor(score: Int): Color = Color(ScorePalette.colorFor(score))
 
 /**
  * Balo spalva tekstui: tamsioje temoje tonai pašviesinami, kad tekstas liktų

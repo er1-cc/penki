@@ -1,5 +1,5 @@
 {
-  "version": "2.4",
-  "apk": "artifacts/penki-2.4.apk",
-  "notes": "Admin panelėje pridėtas demo režimas: pavyzdiniai mokytojai, klasės ir vertinimai be serverio pakeitimų."
+  "version": "2.5",
+  "apk": "artifacts/penki-2.5.apk",
+  "notes": "Vertinimai veikia be interneto, klasių tendencijos, CSV eksportas, supažindinimas ir planšetės išdėstymas. APK pasirašytas release raktu – prieš diegiant reikia pašalinti seną versiją."
 }

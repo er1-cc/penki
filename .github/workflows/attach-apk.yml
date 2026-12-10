@@ -15,7 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Upload APK to release v2.4
+      - name: Upload APK to release v2.5
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release upload v2.4 artifacts/penki-2.4.apk --clobber
+        run: gh release upload v2.5 artifacts/penki-2.5.apk --clobber

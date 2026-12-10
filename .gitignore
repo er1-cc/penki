@@ -13,3 +13,6 @@ node_modules/
 # Nekelti sugeneruotų APK į repozitoriją
 android/app/build/
 dist/
+
+# Release parašo raktas – niekada neįtraukti į git
+android/keystore/

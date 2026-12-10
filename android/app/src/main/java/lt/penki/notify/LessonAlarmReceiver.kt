@@ -8,9 +8,10 @@ class LessonAlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val lessonNo = intent.getIntExtra(Notifications.EXTRA_LESSON, 0)
         val teacherId = intent.getStringExtra(Notifications.EXTRA_TEACHER).orEmpty()
+        val className = intent.getStringExtra(Notifications.EXTRA_CLASS)
         Notifications.ensureChannel(context)
         if (lessonNo > 0) {
-            Notifications.show(context, lessonNo, teacherId)
+            Notifications.show(context, lessonNo, teacherId, className)
         }
         // Pasitikriname, kad visada būtų suplanuota artimiausioms dienoms
         Notifications.scheduleUpcoming(context)

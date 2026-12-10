@@ -22,11 +22,15 @@ Trumpai: **penki – mokytojo dienoraštis klasei. Viena pamoka, vienas balas, v
 
 Naujausią APK rasite puslapyje [Releases](https://github.com/er1-cc/penki/releases):
 
-- [penki-2.4.apk](https://github.com/er1-cc/penki/releases/latest) – naujausia versija (admin panelėje pridėtas demo režimas).
+- [penki-2.5.apk](https://github.com/er1-cc/penki/releases/latest) – naujausia versija: darbas be interneto,
+  klasių tendencijos, CSV eksportas, supažindinimas, planšetės išdėstymas. Pasirašyta **release raktu**.
+- [penki-2.4.apk](https://github.com/er1-cc/penki/releases) – admin panelėje pridėtas demo režimas.
 - [penki-2.3.apk](https://github.com/er1-cc/penki/releases) – pataisytas tamsios temos tekstas ir kontrastas.
-- [penki-2.2.apk](https://github.com/er1-cc/penki/releases) – Material You dizainas: tamsiai žalia + smėlis, toninės kortelės, šviesi ir tamsi tema.
-- [penki-2.1.apk](https://github.com/er1-cc/penki/releases) – ankstesnis „stiklo“ dizainas.
-- Senesnės versijos (`1.0`–`2.0`) taip pat paskelbtos to paties puslapio archyve.
+- Senesnės versijos (`1.0`–`2.2`) taip pat paskelbtos to paties puslapio archyve.
+
+> **Svarbu diegiant 2.5:** ji pasirašyta nauju release raktu. Android neleis jos uždėti ant
+> senesnės (debug) versijos. Pirmiausia pašalinkite seną „penki“ programą, tada įdiekite 2.5.
+> Duomenys saugomi serveryje, todėl po prisijungimo jie vėl matomi.
 
 Programėlė pati pasitikrina `version.json` ir pasiūlo atsisiųsti naujinį – pranešimas viršuje
 dingsta pats po 10 sekundžių. Patikra atliekama atidarius programą, bet ne dažniau kaip kartą
@@ -59,12 +63,23 @@ naujinimų dabar“**.
   - **demo režimas**: vienu jungikliu rodomi pavyzdiniai mokytojai, klasės, vertinimai ir
     atsiliepimai – be serverio pakeitimų (žr. 7 skyrių),
   - **debug meniu**: eksperimentinės paskyros, atsitiktinių vertinimų generavimas, diagnostika,
-    bandomieji pranešimai, testinių duomenų trynimas (žr. 7 skyrių).
+    bandomieji pranešimai, testinių duomenų trynimas (žr. 7 skyrių),
+  - **tendencijos**: kiekvienos klasės keturių savaičių stulpeliai ir rodyklė, ar vidurkis kilo,
+  - **CSV eksportas**: pasirenkamas laikotarpis ir failas nusiunčiamas per „Android“ dalijimosi langą.
+- **Be interneto**
+  - vertinimas išsaugomas telefone ir išsiunčiamas automatiškai, kai atsiranda ryšys,
+  - viršuje rodomas skaičius „N laukia“,
+  - priminime nurodoma klasė pagal tvarkaraštį, o pamokos, kurios tvarkaraštyje nėra, praleidžiamos.
 - **Pranešimai**
   - priminimas „Baigėsi N-a pamoka – įvertink klasės elgesį“ iškart pasibaigus pamokai,
   - veikia telefone esant užrakintam ir be interneto (AlarmManager, ne FCM),
   - priminimai atkuriami įjungus telefoną, siunčiami tik darbo dienomis,
   - galima išjungti Nustatymuose.
+- **Pirmas paleidimas**
+  - trys trumpi supažindinimo ekranai (vertinimas, duomenys, privatumas); tekstą galima
+    peržiūrėti vėliau: **Nustatymai → Pagalba**,
+  - **Nustatymai → Privatumas** trumpai nurodo, kas saugoma serveryje ir kas telefone.
+- **Planšetė**: admin panelėje skirtukai persikelia į kairę, turinys lieka dešinėje.
 
 ## Struktūra
 
@@ -75,7 +90,7 @@ android/                 Android programa (Kotlin + Jetpack Compose)
     notify/              pranešimai (AlarmManager, boot receiver)
     ui/                  ekranai: prisijungimas, vertinimas, admin panelė, nustatymai
 supabase/schema.sql      duomenų bazės schema, RLS taisyklės, kvietimo funkcija
-artifacts/penki-2.1.apk  naujausias APK (debug parašas), Supabase reikšmės jau įrašytos
+artifacts/penki-2.5.apk  naujausias APK (release parašas), Supabase reikšmės jau įrašytos
 ```
 
 ## 1. Supabase paruošimas
@@ -94,6 +109,8 @@ artifacts/penki-2.1.apk  naujausias APK (debug parašas), Supabase reikšmės ja
    ```
 
 6. **Settings → API**: nusikopijuok **Project URL** ir **anon public** raktą.
+7. (Neprivaloma) SQL Editor paleisk `supabase/stats.sql` – tada tendencijas skaičiuoja
+   serveris. Nepaleidus programa skaičiuoja telefone, todėl viskas veikia ir be šio žingsnio.
 
 > Naudok tik `anon` (public) raktą. `service_role` (secret) rakto į programėlę niekada neįrašyk –
 > jis apeina visas RLS taisykles, o iš APK jį gali ištraukti bet kas. Jei `service_role` raktas
@@ -102,7 +119,7 @@ artifacts/penki-2.1.apk  naujausias APK (debug parašas), Supabase reikšmės ja
 
 ## 2. Programos prijungimas prie Supabase
 
-**Šiame APK (`artifacts/penki-2.1.apk`) reikšmės jau įrašytos** – projektas
+**Šiame APK (`artifacts/penki-2.5.apk`) reikšmės jau įrašytos** – projektas
 `https://ypnulvhcrhxcfpfbwath.supabase.co` ir `anon` raktas. Paleidus programą iškart rodomas
 prisijungimo ekranas, nieko vesti nereikia.
 
@@ -130,15 +147,41 @@ cd android
 # rezultatas: app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Release versijai (reikės savo parašo):
+Release versija pasirašoma atskiru raktu (nuo 2.5). Raktas ir jo slaptažodis **niekada
+neįtraukiami į git** – `.gitignore` turi `android/keystore/`.
 
 ```bash
+export PENKI_KEYSTORE_PATH=keystore/penki-release.jks
+export PENKI_KEYSTORE_PASSWORD=<slaptažodis>
 ./gradlew :app:assembleRelease
+# rezultatas: app/build/outputs/apk/release/app-release.apk
 ```
+
+Raktą galima susikurti iš naujo (tik jei jo dar nėra):
+
+```bash
+keytool -genkeypair -v -keystore android/keystore/penki-release.jks \
+  -alias penki -keyalg RSA -keysize 2048 -validity 10000
+```
+
+> **Saugokite `penki-release.jks` ir jo slaptažodį.** Be jų negalėsite išleisti
+> atnaujinimo tai pačiai programai – tektų kurti naują programą su kitu ID.
+
+Jei rakto nėra, `assembleRelease` vis tiek veikia, bet pasirašo debug raktu.
+Toks APK tinka bandymams, ne „Google Play“.
+
+### Testai ir patikros
+
+```bash
+./gradlew :app:testDebugUnitTest   # vienetų testai (analitika, CSV, kontrastas, eilė)
+./gradlew :app:assembleDebug       # ar programa susikompiliuoja
+```
+
+Tą patį atlieka `.github/workflows/ci.yml` kiekvieną kartą įkeliant į `main`.
 
 ## 4. Diegimas telefone
 
-1. Nukopijuok `artifacts/penki-2.1.apk` į telefoną (arba atsiųsk per „Drive“ / el. paštą).
+1. Nukopijuok `artifacts/penki-2.5.apk` į telefoną (arba atsiųsk per „Drive“ / el. paštą).
 2. Atidaryk failą → Android paprašys leisti diegti iš šio šaltinio → **Leisti**.
 3. Pirmą kartą paleidus: įvesk Supabase URL ir anon raktą (jei neįrašei į APK),
    tada prisijunk su administratoriaus paskyra.
@@ -232,10 +275,34 @@ Po atsiuntimo:
 
 Lentelė turi būti paskelbta („File → Share → Publish to web“) – tik tada ją galima nuskaityti be prisijungimo.
 
+## 10. Kas nauja 2.5
+
+- **Darbas be interneto.** Jei vertinimo nepavyksta išsiųsti (nėra ryšio), jis lieka telefone,
+  rodomas sąraše ir siunčiamas automatiškai paleidus ar atnaujinus programą. Viršuje matomas
+  skaičius „N laukia“. Diagnostika rodo „Nesiųsti vertinimai“.
+- **Tendencijos.** Admin → Statistika ir mokytojo ekranas rodo keturių savaičių stulpelius ir
+  rodyklę, ar klasės vidurkis kilo (▲), krito (▼) ar liko toks pat.
+- **CSV eksportas.** Admin → Statistika → pasirenkamas laikotarpis → „Atsisiųsti CSV“.
+  Failas (`penki-vertinimai-NUO_IKI.csv`, skirtukas `;`, UTF-8 su BOM) nusiunčiamas per
+  „Android“ dalijimosi langą.
+- **Supažindinimas ir privatumas.** Pirmą kartą prisijungus rodomi trys trumpi ekranai;
+  vėliau juos galima atidaryti per Nustatymai → Pagalba. Nustatymuose yra ir privatumo kortelė.
+- **Planšetė.** Kai ekranas platesnis nei 600 dp, admin panelės skirtukai persikelia į kairę.
+- **Priminimai pagal tvarkaraštį.** Pranešime nurodoma klasė („3-a pamoka · 7b“), o pamokos,
+  kurių tą dieną tvarkaraštyje nėra, nepriminamos.
+- **Statistika serveryje.** `supabase/stats.sql` prideda rodinį `class_averages` ir funkciją
+  `class_trends`. Jei jos įdiegtos, adminas tendencijas gauna iš serverio; jei ne – skaičiuoja
+  telefonas.
+- **Release parašas ir testai.** APK pasirašytas release raktu, yra 16 vienetų testų ir CI darbas
+  (`.github/workflows/ci.yml`), kuris tikrina testus ir debug APK.
+
 ## Apribojimai
 
 - Savaitgaliais priminimai nesiunčiami; priminimų laikai imami iš **Admin → Laikai**, o ne iš tvarkaraščio.
 - Tvarkaraštis importuojamas tik mokytojo eilutėms – lentelės eilutės be mokytojo vardo (papildomi dalykai) praleidžiamos.
 - Nėra mokyklos prisijungimo per SSO.
 - Vertinimas – vienas balsas vienai klasei vienai pamokai per dieną (pakartotinis įrašas atnaujina balą).
-- Statistika skaičiuojama telefone; įkeliama iki 10 000 naujausių vertinimų (puslapiais po 1000).
+- Statistika pagal nutylėjimą skaičiuojama telefone; įkeliama iki 10 000 naujausių vertinimų
+  (puslapiais po 1000). Paleidus `supabase/stats.sql`, tendencijas skaičiuoja serveris.
+- CSV eksportas ima tuos pačius telefone įkeltus vertinimus (iki 10 000).
+- Be interneto vertinimas laukia telefone; jis išsiunčiamas tik atidarius ar atnaujinus programą.

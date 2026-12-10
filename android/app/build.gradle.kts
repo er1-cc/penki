@@ -6,6 +6,27 @@ plugins {
 
 fun prop(name: String): String = (providers.gradleProperty(name).orNull ?: "").trim()
 
+/**
+ * Paslaptis imama iš Gradle savybės (`-P...`) arba aplinkos kintamojo.
+ * Raktų slaptažodžių niekada nerašyk į `gradle.properties` – jis keliauja į git.
+ */
+fun secret(property: String, env: String): String? =
+    (providers.gradleProperty(property).orNull ?: System.getenv(env))
+        ?.trim()
+        ?.takeIf { it.isNotEmpty() }
+
+/** Release raktas, jei jis yra ir slaptažodis duotas; kitaip – debug parašas. */
+val releaseKeystore = secret("penki.keystorePath", "PENKI_KEYSTORE_PATH")
+    ?.let { rootProject.file(it) }
+    ?.takeIf { it.exists() }
+
+val releaseStorePassword = secret("penki.keystorePassword", "PENKI_KEYSTORE_PASSWORD")
+val releaseKeyAlias = secret("penki.keyAlias", "PENKI_KEY_ALIAS") ?: "penki"
+val releaseKeyPassword = secret("penki.keyPassword", "PENKI_KEY_PASSWORD")
+    ?: releaseStorePassword
+
+val hasReleaseKey = releaseKeystore != null && releaseStorePassword != null
+
 android {
     namespace = "lt.penki"
     compileSdk = 34
@@ -14,17 +35,31 @@ android {
         applicationId = "lt.penki"
         minSdk = 26
         targetSdk = 34
-        versionCode = 15
-        versionName = "2.4"
+        versionCode = 16
+        versionName = "2.5"
 
         buildConfigField("String", "SUPABASE_URL", "\"${prop("penki.supabaseUrl")}\"")
         buildConfigField("String", "SUPABASE_ANON_KEY", "\"${prop("penki.supabaseAnonKey")}\"")
+    }
+
+    signingConfigs {
+        if (hasReleaseKey) {
+            create("release") {
+                storeFile = releaseKeystore
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            // Be rakto release APK pasirašomas debug raktu – taip build niekada nelūžta.
+            signingConfig = signingConfigs.findByName("release")
+                ?: signingConfigs.getByName("debug")
         }
     }
 
@@ -66,4 +101,6 @@ dependencies {
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
 
     debugImplementation("androidx.compose.ui:ui-tooling")
+
+    testImplementation("junit:junit:4.13.2")
 }

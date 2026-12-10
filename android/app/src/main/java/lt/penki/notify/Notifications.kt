@@ -15,6 +15,7 @@ import lt.penki.MainActivity
 import lt.penki.R
 import lt.penki.data.Lessons
 import lt.penki.data.Prefs
+import lt.penki.data.TimetableCache
 import java.time.DayOfWeek
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -29,6 +30,7 @@ object Notifications {
     const val CHANNEL_ID = "pamokos"
     const val EXTRA_LESSON = "lesson_no"
     const val EXTRA_TEACHER = "teacher_id"
+    const val EXTRA_CLASS = "class_name"
 
     fun ensureChannel(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
@@ -51,7 +53,12 @@ object Notifications {
         ) == PackageManager.PERMISSION_GRANTED
     }
 
-    fun show(context: Context, lessonNo: Int, teacherId: String = Prefs(context).scheduleTeacherId) {
+    fun show(
+        context: Context,
+        lessonNo: Int,
+        teacherId: String = Prefs(context).scheduleTeacherId,
+        className: String? = null
+    ) {
         if (!canPost(context)) return
         val prefs = Prefs(context)
         if (!prefs.loggedIn) return
@@ -62,6 +69,7 @@ object Notifications {
         val intent = Intent(context, MainActivity::class.java).apply {
             putExtra(EXTRA_LESSON, lessonNo)
             putExtra(EXTRA_TEACHER, teacherId)
+            if (className != null) putExtra(EXTRA_CLASS, className)
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
         }
         val contentIntent = PendingIntent.getActivity(
@@ -74,7 +82,10 @@ object Notifications {
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle("Baigėsi ${lessonNo}-a pamoka")
-            .setContentText("Įvertink klasės elgesį nuo 1 iki 5.")
+            .setContentText(
+                if (className.isNullOrBlank()) "Įvertink klasės elgesį nuo 1 iki 5."
+                else "$className – įvertink klasės elgesį nuo 1 iki 5."
+            )
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setAutoCancel(true)
@@ -105,17 +116,32 @@ object Notifications {
         // tada suplanuojame visą dabartinį langą nuo nulio.
         cancelScheduledAlarms(context, alarmManager)
         val currentTeacher = prefs.scheduleTeacherId
+        val timetable = TimetableCache.load(prefs)
         val now = LocalDateTime.now()
         for (offset in 0..6) {
             val day = now.toLocalDate().plusDays(offset.toLong())
             if (day.dayOfWeek == DayOfWeek.SATURDAY || day.dayOfWeek == DayOfWeek.SUNDAY) continue
 
+            val weekday = day.dayOfWeek.value
+            val plannedToday = TimetableCache.hasDay(timetable, weekday)
             Lessons.scheduleFor(currentTeacher).forEachIndexed { index, end ->
+                val lessonNo = index + 1
+                val className = TimetableCache.classAt(timetable, weekday, lessonNo)
+                // Tvarkaraštis žino šią dieną, o šios pamokos neturi – neprimename.
+                if (plannedToday && className == null) return@forEachIndexed
+
                 val at = LocalDateTime.of(day, end)
                 if (at.isBefore(now.plusMinutes(1))) return@forEachIndexed
 
                 val triggerAt = at.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
-                scheduleAlarm(context, alarmManager, offset * 100 + (index + 1), triggerAt, index + 1)
+                scheduleAlarm(
+                    context,
+                    alarmManager,
+                    offset * 100 + lessonNo,
+                    triggerAt,
+                    lessonNo,
+                    className
+                )
             }
         }
     }
@@ -125,12 +151,14 @@ object Notifications {
         alarmManager: AlarmManager,
         requestCode: Int,
         triggerAt: Long,
-        lessonNo: Int
+        lessonNo: Int,
+        className: String? = null
     ) {
         val prefs = Prefs(context)
         val intent = Intent(context, LessonAlarmReceiver::class.java)
             .putExtra(EXTRA_LESSON, lessonNo)
             .putExtra(EXTRA_TEACHER, prefs.scheduleTeacherId)
+            .apply { if (className != null) putExtra(EXTRA_CLASS, className) }
 
         val pending = PendingIntent.getBroadcast(
             context,

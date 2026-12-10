@@ -66,7 +66,9 @@ fun PenkiApp(viewModel: AppViewModel, openLesson: Int?, onLessonOpened: () -> Un
     }
 
     PenkiBackground {
-        when (state.screen) {
+        if (state.onboarding && state.profile != null) {
+            OnboardingScreen(onDone = viewModel::finishOnboarding)
+        } else when (state.screen) {
             Screen.Setup -> SetupScreen(
                 busy = state.busy,
                 notice = state.notice,
@@ -158,7 +160,8 @@ fun PenkiApp(viewModel: AppViewModel, openLesson: Int?, onLessonOpened: () -> Un
                 onDebugCheckUpdate = viewModel::checkUpdateNow,
                 onSetDemoMode = viewModel::setDemoMode,
                 onMarkFeedbackRead = viewModel::markFeedbackRead,
-                onDeleteFeedback = viewModel::deleteFeedback
+                onDeleteFeedback = viewModel::deleteFeedback,
+                onExportCsv = viewModel::exportCsv
             )
 
             Screen.Settings -> SettingsScreen(
@@ -169,7 +172,8 @@ fun PenkiApp(viewModel: AppViewModel, openLesson: Int?, onLessonOpened: () -> Un
                 onNotifications = viewModel::setNotifications,
                 onLogout = viewModel::logout,
                 onDismissNotice = viewModel::dismissNotice,
-                onSendFeedback = viewModel::sendFeedback
+                onSendFeedback = viewModel::sendFeedback,
+                onShowOnboarding = viewModel::showOnboarding
             )
         }
 

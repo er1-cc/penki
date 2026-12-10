@@ -2,4 +2,6 @@
 <paths>
     <!-- Atsisiųsti naujinimo APK saugomi programos talpykloje -->
     <cache-path name="updates" path="updates/" />
+    <!-- Statistika (CSV), kurią administratorius dalijasi iš programos -->
+    <cache-path name="exports" path="exports/" />
 </paths>

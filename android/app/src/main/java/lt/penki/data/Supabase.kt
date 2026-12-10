@@ -370,6 +370,16 @@ class Supabase(val prefs: Prefs) {
         return all
     }
 
+    /**
+     * Klasių savaičių vidurkiai iš serverio (SQL funkcija `class_trends`).
+     * Jei funkcijos dar nėra, kvietimas meta klaidą ir programa skaičiuoja telefone.
+     */
+    suspend fun classTrends(weeks: Int = 4): List<ClassTrendRow> {
+        val token = freshToken()
+        val raw = execute("POST", "/rest/v1/rpc/class_trends", "{\"p_weeks\":$weeks}", token)
+        return json.decodeFromString(raw)
+    }
+
     suspend fun saveRating(
         classId: String,
         lessonNo: Int,

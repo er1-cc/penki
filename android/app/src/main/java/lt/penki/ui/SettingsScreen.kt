@@ -56,7 +56,8 @@ fun SettingsScreen(
     onNotifications: (Boolean) -> Unit,
     onLogout: () -> Unit,
     onDismissNotice: () -> Unit,
-    onSendFeedback: (String) -> Unit = {}
+    onSendFeedback: (String) -> Unit = {},
+    onShowOnboarding: () -> Unit = {}
 ) {
     var name by remember(state.profile?.full_name) {
         mutableStateOf(state.profile?.full_name.orEmpty())
@@ -261,6 +262,35 @@ fun SettingsScreen(
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
+            }
+
+            SectionTitle("Privatumas")
+            PrivacyCard()
+
+            SectionTitle("Pagalba")
+            GlassPanel(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp),
+                shape = RoundedCornerShape(28.dp),
+                contentPadding = PaddingValues(18.dp)
+            ) {
+                Text(
+                    text = "Supažindinimas",
+                    style = MaterialTheme.typography.titleSmall
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = "Trys trumpi žingsniai: kaip vertinti ir kas saugoma.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = scheme.onSurfaceVariant
+                )
+                Spacer(modifier = Modifier.height(14.dp))
+                GhostButton(
+                    text = "Peržiūrėti supažindinimą",
+                    onClick = onShowOnboarding,
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
 
             SectionTitle("Paskyra")

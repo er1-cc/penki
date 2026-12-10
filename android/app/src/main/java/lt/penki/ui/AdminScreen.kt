@@ -2,7 +2,9 @@ package lt.penki.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -58,6 +60,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import lt.penki.data.ClassTrend
 import lt.penki.data.Feedback
 import lt.penki.data.Invite
 import lt.penki.data.Klass
@@ -104,7 +107,8 @@ fun AdminScreen(
     onDebugCheckUpdate: () -> Unit,
     onSetDemoMode: (Boolean) -> Unit = {},
     onMarkFeedbackRead: (String) -> Unit = {},
-    onDeleteFeedback: (String) -> Unit = {}
+    onDeleteFeedback: (String) -> Unit = {},
+    onExportCsv: (String, String) -> Unit = { _, _ -> }
 ) {
     var tab by remember { mutableIntStateOf(0) }
     val titles = listOf(
@@ -151,27 +155,54 @@ fun AdminScreen(
             )
         }
     ) { padding ->
-        Column(
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
         ) {
-            state.notice?.let { notice ->
-                NoticeBanner(notice, state.noticeIsError, onDismissNotice)
-            }
-
-            LazyRow(
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                itemsIndexed(titles) { index, title ->
-                    PenkiTab(
-                        text = title,
-                        selected = tab == index,
-                        onClick = { tab = index }
-                    )
+            // Planšetėje skirtukai – kaireje, turinys – dešinėje.
+            val wide = maxWidth >= 600.dp
+            Column(modifier = Modifier.fillMaxSize()) {
+                state.notice?.let { notice ->
+                    NoticeBanner(notice, state.noticeIsError, onDismissNotice)
                 }
-            }
+
+                Row(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                    if (wide) {
+                        Column(
+                            modifier = Modifier
+                                .width(212.dp)
+                                .fillMaxHeight()
+                                .verticalScroll(rememberScrollState())
+                                .padding(horizontal = 10.dp, vertical = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            titles.forEachIndexed { index, title ->
+                                PenkiTab(
+                                    text = title,
+                                    selected = tab == index,
+                                    onClick = { tab = index },
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            }
+                        }
+                    }
+
+                    Column(modifier = Modifier.weight(1f)) {
+                        if (!wide) {
+                            LazyRow(
+                                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                itemsIndexed(titles) { index, title ->
+                                    PenkiTab(
+                                        text = title,
+                                        selected = tab == index,
+                                        onClick = { tab = index }
+                                    )
+                                }
+                            }
+                        }
 
             when (tab) {
                 0 -> TeachersTab(
@@ -216,7 +247,7 @@ fun AdminScreen(
                     onSave = onSaveSheetsConfig
                 )
 
-                6 -> StatsTab(state.allRatings)
+                6 -> StatsTab(state, onExportCsv)
 
                 7 -> FeedbackTab(
                     feedback = state.feedback,
@@ -242,6 +273,9 @@ fun AdminScreen(
                     onCancelNotifications = onDebugCancelNotifications,
                     onCheckUpdate = onDebugCheckUpdate
                 )
+            }
+                    }
+                }
             }
         }
     }
@@ -737,10 +771,13 @@ private fun LessonTimeRow(
 // ------------------------------------------------------------------ STATISTIKA
 
 @Composable
-private fun StatsTab(ratings: List<Rating>) {
+private fun StatsTab(state: UiState, onExportCsv: (String, String) -> Unit) {
+    val ratings = state.allRatings
     val today = LocalDate.now()
     // 7 dienos, įskaitant šiandieną (>= today-6), o ne 8 dienos.
     val weekAgo = today.minusDays(6)
+    var fromText by remember { mutableStateOf(today.minusDays(29).toString()) }
+    var toText by remember { mutableStateOf(today.toString()) }
 
     val lastWeek = remember(ratings) {
         ratings.filter { rating ->
@@ -761,6 +798,9 @@ private fun StatsTab(ratings: List<Rating>) {
             .sortedByDescending { it.second.size }
     }
     val comments = remember(ratings) { ratings.filter { it.comment.isNotBlank() }.take(25) }
+    val deltaByClass = remember(state.trends) {
+        state.trends.associate { it.className to it.delta }
+    }
 
     LazyColumn(modifier = Modifier.fillMaxSize()) {
         item {
@@ -784,6 +824,59 @@ private fun StatsTab(ratings: List<Rating>) {
             }
         }
 
+        item { SectionTitle("Klasių tendencijos", "4 sav.") }
+        if (state.trends.isEmpty()) {
+            item {
+                Text(
+                    "Tendencijoms reikia vertinimų.",
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        } else {
+            items(state.trends.take(8)) { trend -> TrendRow(trend) }
+            item {
+                TrendHint(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
+                )
+            }
+        }
+
+        item { SectionTitle("Eksportas") }
+        item {
+            GlassCard(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 4.dp)
+            ) {
+                Column(Modifier.padding(16.dp)) {
+                    Text("CSV failas", fontWeight = FontWeight.SemiBold)
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        "Pasirink laikotarpį ir nusiųsk vertinimus sau arba buhalteriui.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Box(Modifier.weight(1f)) {
+                            PenkiTextField(fromText, { fromText = it }, "Nuo (2026-11-01)")
+                        }
+                        Box(Modifier.weight(1f)) {
+                            PenkiTextField(toText, { toText = it }, "Iki (2026-12-10)")
+                        }
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    ForestButton(
+                        text = "Atsisiųsti CSV",
+                        onClick = { onExportCsv(fromText, toText) },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            }
+        }
+
         item { SectionTitle("Pagal klases") }
         if (byClass.isEmpty()) {
             item {
@@ -799,7 +892,8 @@ private fun StatsTab(ratings: List<Rating>) {
             StatsRow(
                 title = entry.first,
                 average = entry.second.map { it.score }.average(),
-                count = entry.second.size
+                count = entry.second.size,
+                delta = deltaByClass[entry.first]
             )
         }
 
@@ -854,7 +948,7 @@ private fun StatsTab(ratings: List<Rating>) {
 }
 
 @Composable
-private fun StatsRow(title: String, average: Double, count: Int) {
+private fun StatsRow(title: String, average: Double, count: Int, delta: Double? = null) {
     GlassCard(
         modifier = Modifier
             .fillMaxWidth()
@@ -865,6 +959,10 @@ private fun StatsRow(title: String, average: Double, count: Int) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(title, modifier = Modifier.weight(1f), fontWeight = FontWeight.Medium)
+            if (delta != null) {
+                TrendBadge(delta)
+                Spacer(Modifier.width(8.dp))
+            }
             Text(
                 String.format("%.2f", average),
                 fontWeight = FontWeight.Bold,
@@ -874,6 +972,35 @@ private fun StatsRow(title: String, average: Double, count: Int) {
             Text(
                 "($count)",
                 style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+/** Viena klasė su savaičių diagrama ir rodykle. */
+@Composable
+private fun TrendRow(trend: ClassTrend) {
+    GlassCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 4.dp)
+    ) {
+        Column(Modifier.padding(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    trend.className,
+                    modifier = Modifier.weight(1f),
+                    fontWeight = FontWeight.Medium
+                )
+                WeekBars(trend.weeks, height = 34.dp)
+                Spacer(Modifier.width(10.dp))
+                TrendBadge(trend.delta)
+            }
+            Spacer(Modifier.height(6.dp))
+            Text(
+                "Vidurkis ${String.format("%.2f", trend.average)} · ${trend.count} vertinimų",
+                style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }

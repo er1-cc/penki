@@ -240,6 +240,16 @@ data class TimetableAssignRequest(
     val p_profile: String? = null
 )
 
+/** Viena savaitės eilutė iš serverio statistikos funkcijos `class_trends`. */
+@Serializable
+data class ClassTrendRow(
+    val class_id: String = "",
+    val class_name: String = "",
+    val week_start: String = "",
+    val average: Double = 0.0,
+    val rating_count: Long = 0
+)
+
 @Serializable
 data class TimetableConfig(
     val url: String = "",

@@ -1,17 +1,23 @@
 package lt.penki.ui
 
 import android.app.Application
+import android.content.Intent
 import android.util.Patterns
+import androidx.core.content.FileProvider
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import lt.penki.BuildConfig
+import lt.penki.data.Analytics
 import lt.penki.data.ApiException
+import lt.penki.data.ClassTrend
 import lt.penki.data.DemoData
 import lt.penki.data.Feedback
 import lt.penki.data.GoogleSheetsConfig
@@ -19,11 +25,15 @@ import lt.penki.data.Invite
 import lt.penki.data.Klass
 import lt.penki.data.LessonTime
 import lt.penki.data.Lessons
+import lt.penki.data.PendingQueue
+import lt.penki.data.PendingRating
 import lt.penki.data.Prefs
 import lt.penki.data.Profile
 import lt.penki.data.Rating
+import lt.penki.data.SheetsAppendResult
 import lt.penki.data.Supabase
 import lt.penki.data.TeacherClass
+import lt.penki.data.TimetableCache
 import lt.penki.data.TimetableConfig
 import lt.penki.data.TimetableLesson
 import lt.penki.data.TimetableParser
@@ -55,6 +65,12 @@ data class UiState(
     val busy: Boolean = false,
     /** Demo režimas: rodomi pavyzdiniai duomenys, nieko nesiunčiama į serverį. */
     val demoMode: Boolean = false,
+    /** Kiek vertinimų laukia siuntimo, nes nebuvo interneto. */
+    val pendingCount: Int = 0,
+    /** Rodyti supažindinimo ekranus (pirmą kartą prisijungus). */
+    val onboarding: Boolean = false,
+    /** Klasių tendencijos diagramai. */
+    val trends: List<ClassTrend> = emptyList(),
     val screen: Screen = Screen.Login,
     val profile: Profile? = null,
     val update: UpdateInfo? = null,
@@ -104,6 +120,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     // ------------------------------------------------------------ startas
 
     private fun bootstrap() {
+        _state.update { it.copy(pendingCount = PendingQueue.load(prefs.pendingRatings).size) }
         when {
             !api.configured -> _state.update { it.copy(loading = false, screen = Screen.Setup) }
             !prefs.loggedIn -> _state.update { it.copy(loading = false, screen = Screen.Login) }
@@ -250,6 +267,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                         screen = Screen.Home
                     )
                 }
+                TimetableCache.save(prefs, timetable)
+                flushPending()
+                refreshTrends()
+                _state.update { it.copy(onboarding = !prefs.onboardingDone) }
                 if (profile.isAdmin) loadAdminData()
                 Notifications.scheduleUpcoming(getApplication())
                 checkForUpdate()
@@ -276,6 +297,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 _state.update {
                     it.copy(busy = false, classes = visible, myRatings = mine, myTimetable = timetable)
                 }
+                TimetableCache.save(prefs, timetable)
+                flushPending()
+                refreshTrends()
                 if (_state.value.isAdmin) loadAdminData()
             } catch (e: Exception) {
                 handle(e)
@@ -314,6 +338,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
 
+    /**
+     * Išsaugo vertinimą. Jei nėra interneto, įrašas lieka telefone ir bus
+     * išsiųstas vėliau (žr. `flushPending`).
+     */
     fun saveRating(
         classId: String,
         lessonNo: Int,
@@ -325,24 +353,44 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (classId.isBlank()) return notice("Pasirinkite klasę.", true)
         if (score !in 1..5) return notice("Pasirinkite balą nuo 1 iki 5.", true)
 
+        val pending = PendingRating(
+            classId = classId,
+            className = _state.value.classes.firstOrNull { it.id == classId }?.name.orEmpty(),
+            lessonNo = lessonNo,
+            score = score,
+            comment = comment.trim(),
+            date = LocalDate.now().toString(),
+            teacherId = _state.value.profile?.id ?: prefs.userId
+        )
+
         viewModelScope.launch {
             _state.update { it.copy(busy = true, notice = null) }
             try {
-                val rating = api.saveRating(classId, lessonNo, score, comment, LocalDate.now().toString())
-                val sheetsResult = rating.id?.let { id ->
-                    runCatching { api.appendRatingToGoogleSheets(id) }.getOrNull()
-                }
-                val mine = api.myRatings()
+                val sheets = sendRating(pending)
+                val mine = runCatching { api.myRatings() }.getOrDefault(_state.value.myRatings)
+                refreshTrends()
                 _state.update {
                     it.copy(
                         busy = false,
                         myRatings = mine,
-                        notice = when {
-                            sheetsResult?.exported == true -> "$lessonNo-a pamoka įvertinta: $score/5 ir įrašyta į Google Sheets."
-                            sheetsResult?.skipped == true -> "$lessonNo-a pamoka įvertinta: $score/5. Eksportas išjungtas."
-                            sheetsResult?.ok == true -> "$lessonNo-a pamoka įvertinta: $score/5."
-                            else -> "$lessonNo-a pamoka įvertinta: $score/5. Eksportas į Sheets nepatvirtintas – administratorius turėtų patikrinti dokumento prieigą ir vėliau eksportuoti šį vertinimą."
-                        },
+                        notice = ratingNotice(pending, sheets),
+                        noticeIsError = false
+                    )
+                }
+                onSaved()
+            } catch (e: ApiException) {
+                if (e.status != 0) {
+                    handle(e)
+                    return@launch
+                }
+                enqueue(pending)
+                _state.update {
+                    it.copy(
+                        busy = false,
+                        myRatings = listOf(pending.asRating()) + it.myRatings,
+                        trends = Analytics.trendsByClass(listOf(pending.asRating()) + it.myRatings),
+                        notice = "Nėra interneto. ${pending.lessonNo}-a pamoka išsaugota telefone: " +
+                            "${pending.score}/5. Bus nusiųsta automatiškai, kai atsiras ryšys.",
                         noticeIsError = false
                     )
                 }
@@ -351,6 +399,157 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 handle(e)
             }
         }
+    }
+
+    private suspend fun sendRating(item: PendingRating): SheetsAppendResult? {
+        val rating = api.insertRating(
+            teacherId = item.teacherId.ifBlank { prefs.userId },
+            classId = item.classId,
+            lessonNo = item.lessonNo,
+            score = item.score,
+            comment = item.comment,
+            date = item.date
+        )
+        return rating.id?.let { id ->
+            runCatching { api.appendRatingToGoogleSheets(id) }.getOrNull()
+        }
+    }
+
+    private fun ratingNotice(item: PendingRating, sheets: SheetsAppendResult?): String = when {
+        sheets?.exported == true -> "${item.lessonNo}-a pamoka įvertinta: ${item.score}/5 ir įrašyta į Google Sheets."
+        sheets?.skipped == true -> "${item.lessonNo}-a pamoka įvertinta: ${item.score}/5. Eksportas išjungtas."
+        sheets?.ok == true -> "${item.lessonNo}-a pamoka įvertinta: ${item.score}/5."
+        else -> "${item.lessonNo}-a pamoka įvertinta: ${item.score}/5. Eksportas į Sheets " +
+            "nepatvirtintas – administratorius turėtų patikrinti dokumento prieigą ir vėliau eksportuoti šį vertinimą."
+    }
+
+    private fun enqueue(item: PendingRating) {
+        val list = PendingQueue.load(prefs.pendingRatings) + item
+        prefs.pendingRatings = PendingQueue.encode(list)
+        _state.update { it.copy(pendingCount = list.size) }
+    }
+
+    /** Bando išsiųsti telefone laukiančius vertinimus. Kviečiama paleidus ir atnaujinus. */
+    private suspend fun flushPending() {
+        val queued = PendingQueue.load(prefs.pendingRatings)
+        if (queued.isEmpty()) {
+            _state.update { it.copy(pendingCount = 0) }
+            return
+        }
+        val left = ArrayList<PendingRating>()
+        var sent = 0
+        for ((index, item) in queued.withIndex()) {
+            try {
+                sendRating(item)
+                sent++
+                logDebug("Išsiųstas vertinimas ${item.className} ${item.date}")
+            } catch (e: ApiException) {
+                if (e.status == 0) {
+                    // Ryšio vis dar nėra – paliekame viską, ką liko.
+                    left.addAll(queued.drop(index))
+                    break
+                }
+                if (e.status != 409) left.add(item)
+                logDebug("Vertinimas neišsiųstas: ${e.message}")
+            } catch (e: Exception) {
+                left.add(item)
+            }
+        }
+        prefs.pendingRatings = PendingQueue.encode(left)
+        _state.update { it.copy(pendingCount = left.size) }
+        if (sent > 0) {
+            _state.update {
+                it.copy(
+                    notice = "Išsiųsta vertinimų iš telefono: $sent." +
+                        if (left.isEmpty()) "" else " Liko: ${left.size}.",
+                    noticeIsError = false
+                )
+            }
+            val mine = runCatching { api.myRatings() }.getOrNull()
+            if (mine != null) _state.update { it.copy(myRatings = mine) }
+            refreshTrends()
+        }
+    }
+
+    /**
+     * Peržiūri klasių tendencijas. Administratoriui pirmiausia bandoma serverio
+     * funkcija `class_trends`, o jei jos nėra – skaičiuojama telefone.
+     */
+    private suspend fun refreshTrends(preferServer: Boolean = false) {
+        val current = _state.value
+        val local = if (current.isAdmin && current.allRatings.isNotEmpty()) {
+            current.allRatings
+        } else {
+            current.myRatings
+        }
+        val trends = if (preferServer && current.isAdmin) {
+            runCatching { api.classTrends(Analytics.TREND_WEEKS) }
+                .getOrNull()
+                ?.takeIf { it.isNotEmpty() }
+                ?.let { Analytics.trendsFromRows(it, Analytics.TREND_WEEKS) }
+                ?: Analytics.trendsByClass(local)
+        } else {
+            Analytics.trendsByClass(local)
+        }
+        _state.update { it.copy(trends = trends) }
+    }
+
+    /** Baigia supažindinimą; daugiau jo neberodome. */
+    fun finishOnboarding() {
+        prefs.onboardingDone = true
+        _state.update { it.copy(onboarding = false) }
+    }
+
+    fun showOnboarding() {
+        _state.update { it.copy(onboarding = true) }
+    }
+
+    /** Paruošia vertinimų CSV už pasirinktą laikotarpį ir atverčia dalijimosi langą. */
+    fun exportCsv(fromText: String, toText: String) {
+        if (!_state.value.isAdmin) return notice("CSV eksportas skirtas administratoriui.", true)
+        if (demoBlocked()) return
+        val from = runCatching { LocalDate.parse(fromText.trim()) }.getOrNull()
+        val to = runCatching { LocalDate.parse(toText.trim()) }.getOrNull()
+        if (from == null || to == null) return notice("Įrašykite datas formatu 2026-12-10.", true)
+        if (to.isBefore(from)) return notice("Pabaigos data turi būti vėlesnė už pradžios.", true)
+        val app = getApplication<Application>()
+        viewModelScope.launch {
+            _state.update { it.copy(busy = true, notice = null) }
+            try {
+                val ratings = _state.value.allRatings
+                val csv = Analytics.csv(ratings, from, to)
+                val dir = File(app.cacheDir, "exports").apply { mkdirs() }
+                val file = File(dir, Analytics.csvFileName(from, to))
+                withContext(Dispatchers.IO) {
+                    // BOM padeda „Excel“ atpažinti UTF-8.
+                    file.writeText("\uFEFF" + csv, Charsets.UTF_8)
+                }
+                shareFile(app, file, "text/csv", "penki – vertinimai")
+                val count = Analytics.inRange(ratings, from, to).size
+                _state.update {
+                    it.copy(
+                        busy = false,
+                        notice = "CSV paruoštas: $count įrašų.",
+                        noticeIsError = false
+                    )
+                }
+            } catch (e: Exception) {
+                handle(e)
+            }
+        }
+    }
+
+    private fun shareFile(app: Application, file: File, mime: String, subject: String) {
+        val uri = FileProvider.getUriForFile(app, "${app.packageName}.fileprovider", file)
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = mime
+            putExtra(Intent.EXTRA_STREAM, uri)
+            putExtra(Intent.EXTRA_SUBJECT, subject)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        app.startActivity(
+            Intent.createChooser(intent, "Siųsti failą").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        )
     }
 
     // ------------------------------------------------------------ adminas
@@ -401,6 +600,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 allRatings = demo.ratings,
                 myRatings = demo.ratings,
                 feedback = demo.feedback,
+                trends = Analytics.trendsByClass(demo.ratings),
                 myTimetable = demo.timetable,
                 notice = noticeText ?: it.notice,
                 noticeIsError = false
@@ -460,6 +660,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 ttConfig = ttConfig
             )
         }
+        refreshTrends(preferServer = true)
     }
 
     private suspend fun loadAdminTeacherLessonTimes(teacherId: String) {
@@ -1084,6 +1285,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             "Klasių" to current.classes.size.toString(),
             "Kvietimų" to current.invites.size.toString(),
             "Vertinimų" to current.allRatings.size.toString(),
+            "Nesiųsti vertinimai" to current.pendingCount.toString(),
             "Pranešimų leidimas" to if (Notifications.canPost(getApplication())) "taip" else "ne",
             "Programos versija" to "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
             "Naujinimų patikra" to if (prefs.updateCheckedAt == 0L) "dar netikrinta" else

@@ -64,6 +64,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import lt.penki.data.ClassTrend
 import lt.penki.data.Klass
 import lt.penki.data.Lessons
 import lt.penki.data.Rating
@@ -103,6 +104,7 @@ fun TeacherScreen(
         TeacherTopBar(
             name = state.profile?.full_name?.takeIf { it.isNotBlank() } ?: "Mokytojas",
             isAdmin = state.isAdmin,
+            pendingCount = state.pendingCount,
             onAdmin = onAdmin,
             onRefresh = onRefresh,
             onSettings = onSettings
@@ -122,6 +124,13 @@ fun TeacherScreen(
                     total = lessons.size,
                     plannedCount = plannedByLesson.keys.distinct().size
                 )
+            }
+
+            if (state.trends.isNotEmpty()) {
+                item {
+                    SectionTitle(text = "Klasių tendencijos", trailing = "4 sav.")
+                }
+                items(state.trends.take(3)) { trend -> TeacherTrendCard(trend) }
             }
 
             item {
@@ -172,6 +181,7 @@ fun TeacherScreen(
 private fun TeacherTopBar(
     name: String,
     isAdmin: Boolean,
+    pendingCount: Int,
     onAdmin: () -> Unit,
     onRefresh: () -> Unit,
     onSettings: () -> Unit
@@ -199,6 +209,21 @@ private fun TeacherTopBar(
                 overflow = TextOverflow.Ellipsis
             )
         }
+        if (pendingCount > 0) {
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(scheme.error.copy(alpha = 0.12f))
+                    .padding(horizontal = 8.dp, vertical = 4.dp)
+            ) {
+                Text(
+                    text = "$pendingCount laukia",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = scheme.error
+                )
+            }
+            Spacer(modifier = Modifier.width(8.dp))
+        }
         if (isAdmin) {
             TextButton(onClick = onAdmin) {
                 Text(
@@ -219,6 +244,35 @@ private fun TeacherTopBar(
             contentDescription = "Nustatymai",
             onClick = onSettings
         )
+    }
+}
+
+/** Klasės diagrama mokytojo ekrane: keturios savaitės ir pokytis. */
+@Composable
+private fun TeacherTrendCard(trend: ClassTrend) {
+    val scheme = MaterialTheme.colorScheme
+    GlassCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 4.dp)
+    ) {
+        Row(
+            modifier = Modifier.padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(trend.className, fontWeight = FontWeight.Medium)
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = String.format("%.2f", trend.average) + " · ${trend.count} vertinimų",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = scheme.onSurfaceVariant
+                )
+            }
+            WeekBars(trend.weeks, height = 30.dp)
+            Spacer(modifier = Modifier.width(10.dp))
+            TrendBadge(trend.delta)
+        }
     }
 }
 
