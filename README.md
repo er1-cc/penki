@@ -22,7 +22,8 @@ Trumpai: **penki – mokytojo dienoraštis klasei. Viena pamoka, vienas balas, v
 
 Naujausią APK rasite puslapyje [Releases](https://github.com/er1-cc/penki/releases):
 
-- [penki-2.2.apk](https://github.com/er1-cc/penki/releases/latest) – naujausia versija (Material You dizainas: tamsiai žalia + smėlis, toninės kortelės, šviesi ir tamsi tema).
+- [penki-2.3.apk](https://github.com/er1-cc/penki/releases/latest) – naujausia versija (pataisytas tamsios temos tekstas ir kontrastas).
+- [penki-2.2.apk](https://github.com/er1-cc/penki/releases) – Material You dizainas: tamsiai žalia + smėlis, toninės kortelės, šviesi ir tamsi tema.
 - [penki-2.1.apk](https://github.com/er1-cc/penki/releases) – ankstesnis „stiklo“ dizainas.
 - Senesnės versijos (`1.0`–`2.0`) taip pat paskelbtos to paties puslapio archyve.
 

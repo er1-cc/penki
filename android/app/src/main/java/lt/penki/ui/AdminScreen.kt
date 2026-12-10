@@ -288,7 +288,7 @@ private fun TeachersTab(
                             Text(
                                 roleLabel(person),
                                 style = MaterialTheme.typography.labelSmall,
-                                color = if (person.active) scoreColor(5) else MaterialTheme.colorScheme.error
+                                color = if (person.active) scoreAccent(5) else MaterialTheme.colorScheme.error
                             )
                         }
                         if (person.role != "pending" && person.id != myId) {
@@ -507,7 +507,7 @@ private fun InviteRow(invite: Invite, onDelete: (String) -> Unit) {
                     color = if (invite.redeemed_at != null) {
                         MaterialTheme.colorScheme.onSurfaceVariant
                     } else {
-                        scoreColor(4)
+                        scoreAccent(4)
                     }
                 )
             }
@@ -860,7 +860,7 @@ private fun StatsRow(title: String, average: Double, count: Int) {
             Text(
                 String.format("%.2f", average),
                 fontWeight = FontWeight.Bold,
-                color = scoreColor(average.roundToScore())
+                color = scoreAccent(average.roundToScore())
             )
             Spacer(Modifier.width(8.dp))
             Text(

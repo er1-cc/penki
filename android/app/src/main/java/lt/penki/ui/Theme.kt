@@ -15,10 +15,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
@@ -244,24 +247,28 @@ fun PenkiBackground(content: @Composable BoxScope.() -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val dark = scheme.background.luminance() < 0.5f
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(scheme.background)
+    // Surface nustato numatytą teksto spalvą (LocalContentColor), todėl tekstas
+    // be savo spalvos lieka įskaitomas ir šviesioje, ir tamsioje temoje.
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = scheme.background,
+        contentColor = scheme.onBackground
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(360.dp)
-                .background(
-                    Brush.verticalGradient(
-                        0f to if (dark) scheme.primaryContainer.copy(alpha = 0.45f)
-                        else scheme.primaryContainer.copy(alpha = 0.55f),
-                        1f to Color.Transparent
+        Box(modifier = Modifier.fillMaxSize()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(360.dp)
+                    .background(
+                        Brush.verticalGradient(
+                            0f to if (dark) scheme.primaryContainer.copy(alpha = 0.45f)
+                            else scheme.primaryContainer.copy(alpha = 0.55f),
+                            1f to Color.Transparent
+                        )
                     )
-                )
-        )
-        content()
+            )
+            content()
+        }
     }
 }
 
@@ -293,7 +300,10 @@ fun GlassPanel(
             .background(container)
             .border(1.dp, border, shape)
     ) {
-        Column(modifier = Modifier.padding(contentPadding), content = content)
+        // Kortelėse numatytoji teksto spalva – onSurface, ne juoda.
+        CompositionLocalProvider(LocalContentColor provides scheme.onSurface) {
+            Column(modifier = Modifier.padding(contentPadding), content = content)
+        }
     }
 }
 

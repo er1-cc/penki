@@ -32,6 +32,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -45,13 +46,33 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-/** Balų spalvos: nuo gilios plytų raudonos iki miško žalios. */
+/**
+ * Balų spalvos: nuo gilios plytų raudonos iki miško žalios. Tonai parinkti taip,
+ * kad baltas skaičius ant jų turėtų bent 4.5:1 kontrastą (WCAG AA).
+ */
 fun scoreColor(score: Int): Color = when (score) {
     1 -> Color(0xFF8C2F2F)
     2 -> Color(0xFFA8582F)
-    3 -> Color(0xFFAD8A3C)
-    4 -> Color(0xFF4C8468)
+    3 -> Color(0xFF8A6A2A)
+    4 -> Color(0xFF43795E)
     else -> PenkiPalette.ForestMid
+}
+
+/**
+ * Balo spalva tekstui: tamsioje temoje tonai pašviesinami, kad tekstas liktų
+ * įskaitomas ant tamsaus paviršiaus.
+ */
+@Composable
+fun scoreAccent(score: Int): Color {
+    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    if (!dark) return scoreColor(score)
+    return when (score) {
+        1 -> Color(0xFFE9A8A8)
+        2 -> Color(0xFFEDB68F)
+        3 -> Color(0xFFE3C79A)
+        4 -> Color(0xFFA5D4B9)
+        else -> Color(0xFFA5D4B9)
+    }
 }
 
 fun scoreLabel(score: Int): String = when (score) {

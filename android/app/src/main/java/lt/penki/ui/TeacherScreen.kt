@@ -69,6 +69,7 @@ import lt.penki.data.Lessons
 import lt.penki.data.Rating
 import java.time.LocalDate
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun TeacherScreen(
     state: UiState,
@@ -279,6 +280,7 @@ private fun HeroCard(ratedCount: Int, total: Int, plannedCount: Int) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun LessonRow(
     lessonNo: Int,
@@ -339,12 +341,14 @@ private fun LessonRow(
                 }
                 if (planned.isNotEmpty()) {
                     Spacer(modifier = Modifier.height(5.dp))
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    // FlowRow: ilgi klasių pavadinimai persikelia į naują eilutę,
+                    // o ne užlipa ant mygtuko.
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         planned.take(3).forEach { className ->
-                            MetaChip(text = className, tint = PenkiPalette.ForestSoft)
+                            MetaChip(text = className, tint = scheme.primary)
                         }
                     }
                 }
@@ -430,7 +434,7 @@ private fun RatingRow(rating: Rating) {
             Text(
                 text = scoreLabel(rating.score),
                 style = MaterialTheme.typography.labelSmall,
-                color = scoreColor(rating.score)
+                color = scoreAccent(rating.score)
             )
         }
     }
@@ -673,7 +677,7 @@ fun RatingDialog(
                             else -> "$score – ${scoreLabel(score)}"
                         },
                         style = MaterialTheme.typography.bodySmall,
-                        color = if (score == 0) scheme.onSurfaceVariant else scoreColor(score),
+                        color = if (score == 0) scheme.onSurfaceVariant else scoreAccent(score),
                         fontWeight = if (score == 0) FontWeight.Normal else FontWeight.Medium
                     )
 

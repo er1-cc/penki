@@ -1,5 +1,5 @@
 {
-  "version": "2.2",
-  "apk": "artifacts/penki-2.2.apk",
-  "notes": "Material You (Material 3) dizainas: tamsiai žalios ir smėlio toninės kortelės, tvarkinga šviesi ir tamsi tema, pataisytas tamsus fonas bei bandomasis pranešimas."
+  "version": "2.3",
+  "apk": "artifacts/penki-2.3.apk",
+  "notes": "Pataisytas tamsios temos tekstas (buvo juodas ir nematomas), geresnis balų ir klasių ženkliukų kontrastas, ilgi klasių pavadinimai nebesusilieja su mygtuku."
 }
