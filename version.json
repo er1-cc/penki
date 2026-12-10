@@ -1,5 +1,5 @@
 {
-  "version": "2.3",
-  "apk": "artifacts/penki-2.3.apk",
-  "notes": "Pataisytas tamsios temos tekstas (buvo juodas ir nematomas), geresnis balų ir klasių ženkliukų kontrastas, ilgi klasių pavadinimai nebesusilieja su mygtuku."
+  "version": "2.4",
+  "apk": "artifacts/penki-2.4.apk",
+  "notes": "Admin panelėje pridėtas demo režimas: pavyzdiniai mokytojai, klasės ir vertinimai be serverio pakeitimų."
 }

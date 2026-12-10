@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import lt.penki.BuildConfig
 import lt.penki.data.ApiException
+import lt.penki.data.DemoData
 import lt.penki.data.Feedback
 import lt.penki.data.GoogleSheetsConfig
 import lt.penki.data.Invite
@@ -52,6 +53,8 @@ data class UpdateInfo(
 data class UiState(
     val loading: Boolean = true,
     val busy: Boolean = false,
+    /** Demo režimas: rodomi pavyzdiniai duomenys, nieko nesiunčiama į serverį. */
+    val demoMode: Boolean = false,
     val screen: Screen = Screen.Login,
     val profile: Profile? = null,
     val update: UpdateInfo? = null,
@@ -257,6 +260,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun refresh() {
+        if (_state.value.demoMode) return applyDemo("Demo duomenys atkurti.")
         viewModelScope.launch {
             _state.update { it.copy(busy = true, notice = null) }
             try {
@@ -317,6 +321,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         comment: String,
         onSaved: () -> Unit
     ) {
+        if (demoBlocked()) return
         if (classId.isBlank()) return notice("Pasirinkite klasę.", true)
         if (score !in 1..5) return notice("Pasirinkite balą nuo 1 iki 5.", true)
 
@@ -359,6 +364,57 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         _state.update { it.copy(screen = Screen.Settings, notice = null) }
     }
 
+    // ------------------------------------------------------------ demo režimas
+
+    /**
+     * Įjungia arba išjungia demo režimą. Įjungtas režimas rodo pavyzdinius
+     * mokytojus, klases ir vertinimus, o bet kokie pakeitimai yra užblokuoti.
+     */
+    fun setDemoMode(enabled: Boolean) {
+        if (!_state.value.isAdmin) return notice("Demo režimas skirtas tik administratoriui.", true)
+        if (!enabled) {
+            _state.update {
+                it.copy(
+                    demoMode = false,
+                    notice = "Demo režimas išjungtas. Įkeliami tikri duomenys…",
+                    noticeIsError = false
+                )
+            }
+            refresh()
+            return
+        }
+        applyDemo("Demo režimas įjungtas. Rodomi pavyzdiniai duomenys – jie nesaugomi serveryje.")
+    }
+
+    private fun applyDemo(noticeText: String? = null) {
+        val demo = DemoData.snapshot()
+        _state.update {
+            it.copy(
+                demoMode = true,
+                loading = false,
+                busy = false,
+                classes = demo.classes,
+                teachers = demo.teachers,
+                invites = demo.invites,
+                assignments = demo.assignments,
+                lessonTimes = demo.lessonTimes,
+                allRatings = demo.ratings,
+                myRatings = demo.ratings,
+                feedback = demo.feedback,
+                myTimetable = demo.timetable,
+                notice = noticeText ?: it.notice,
+                noticeIsError = false
+            )
+        }
+    }
+
+    /** Grąžina true, jei demo režimas įjungtas ir veiksmo atlikti negalima. */
+    private fun demoBlocked(): Boolean {
+        if (!_state.value.demoMode) return false
+        notice("Demo režimas įjungtas – duomenys nekeičiami. Išjunkite jį, kad galėtumėte redaguoti.", true)
+        return true
+    }
+
     fun showRegister() {
         _state.update { it.copy(screen = Screen.Register, notice = null) }
     }
@@ -373,6 +429,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun refreshAdmin() {
         if (!_state.value.isAdmin) return
+        if (_state.value.demoMode) return applyDemo("Demo duomenys atkurti.")
         viewModelScope.launch {
             try {
                 loadAdminData()
@@ -467,6 +524,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun setTeacherActive(id: String, active: Boolean) {
+        if (demoBlocked()) return
         viewModelScope.launch {
             try {
                 api.setActive(id, active)
@@ -479,6 +537,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Nepatvirtintą vartotoją paverčia aktyviu mokytoju. */
     fun approveTeacher(id: String) {
+        if (demoBlocked()) return
         viewModelScope.launch {
             try {
                 api.setRole(id, "teacher")
@@ -492,6 +551,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun setAdminRole(id: String, admin: Boolean) {
+        if (demoBlocked()) return
         viewModelScope.launch {
             try {
                 api.setRole(id, if (admin) "admin" else "teacher")
@@ -503,6 +563,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun createInvite(email: String, onCreated: (String) -> Unit) {
+        if (demoBlocked()) return
         if (!Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches()) {
             return notice("Įrašykite tinkamą mokytojo el. paštą.", true)
         }
@@ -527,6 +588,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun deleteInvite(id: String) {
+        if (demoBlocked()) return
         viewModelScope.launch {
             try {
                 api.deleteInvite(id)
@@ -539,6 +601,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Prideda klasę; laukelis valomas tik sėkmingai įrašius ( ClassesTab ). */
     fun addClass(name: String, onAdded: () -> Unit) {
+        if (demoBlocked()) return
         if (name.isBlank()) return notice("Įrašykite klasės pavadinimą.", true)
         viewModelScope.launch {
             try {
@@ -553,6 +616,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun deleteClass(id: String) {
+        if (demoBlocked()) return
         viewModelScope.launch {
             try {
                 api.deleteClass(id)
@@ -568,6 +632,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     // ------------------------------------------------------------ mokytojo klasės
 
     fun toggleTeacherClass(teacherId: String, classId: String, assigned: Boolean) {
+        if (demoBlocked()) return
         viewModelScope.launch {
             try {
                 if (assigned) api.assignClass(teacherId, classId) else api.unassignClass(teacherId, classId)
@@ -583,6 +648,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun saveLessonTime(teacherId: String, lessonNo: Int, text: String) {
         if (!_state.value.isAdmin) return notice("Šį veiksmą gali atlikti tik administratorius.", true)
+        if (demoBlocked()) return
         if (teacherId.isBlank() || lessonNo !in 1..Lessons.MAX_LESSONS) {
             return notice("Pasirinkite mokytoją ir galiojantį pamokos numerį.", true)
         }
@@ -613,6 +679,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun addLesson(teacherId: String) {
         if (!_state.value.isAdmin) return
+        if (demoBlocked()) return
         val schedule = _state.value.lessonTimes
             .filter { it.teacher_id == teacherId }
             .sortedBy { it.lesson_no }
@@ -627,6 +694,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun removeLesson(teacherId: String, lessonNo: Int) {
         if (!_state.value.isAdmin) return
+        if (demoBlocked()) return
         if (teacherId.isBlank()) return
         val teacherLessons = _state.value.lessonTimes.filter { it.teacher_id == teacherId }
         val lessonCount = teacherLessons.maxOfOrNull { it.lesson_no } ?: Lessons.scheduleFor(teacherId).size
@@ -647,6 +715,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun resetLessonTimes(teacherId: String) {
         if (!_state.value.isAdmin || teacherId.isBlank()) return
+        if (demoBlocked()) return
         viewModelScope.launch {
             _state.update { it.copy(busy = true, notice = null) }
             try {
@@ -672,6 +741,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun saveSheetsConfig(enabled: Boolean, spreadsheetId: String, sheetName: String, sheetPerTeacher: Boolean) {
         if (!_state.value.isAdmin) return notice("Šį veiksmą gali atlikti tik administratorius.", true)
+        if (demoBlocked()) return
         val documentId = spreadsheetId.trim().let { value ->
             Regex("/spreadsheets/d/([^/?#]+)").find(value)?.groupValues?.getOrNull(1) ?: value
         }
@@ -707,6 +777,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      */
     fun refetchTimetable(url: String) {
         if (!_state.value.isAdmin) return notice("Šį veiksmą gali atlikti tik administratorius.", true)
+        if (demoBlocked()) return
         val target = TimetableParser.normalizeUrl(url)
         viewModelScope.launch {
             _state.update { it.copy(busy = true, notice = null) }
@@ -740,6 +811,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** Priskiria tvarkaraščio mokytoją konkrečiai paskyrai (arba atšaukia priskyrimą). */
     fun assignTimetableAccount(teacherRowId: String, profileId: String?) {
         if (!_state.value.isAdmin) return
+        if (demoBlocked()) return
         viewModelScope.launch {
             try {
                 api.assignTimetableProfile(teacherRowId, profileId?.takeIf { it.isNotBlank() })
@@ -754,6 +826,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** Susieja tvarkaraščio mokytojus su paskyromis pagal vardo ir pavardės sutapimą. */
     fun matchTimetableAccounts() {
         if (!_state.value.isAdmin) return
+        if (demoBlocked()) return
         viewModelScope.launch {
             _state.update { it.copy(busy = true, notice = null) }
             try {
@@ -788,6 +861,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** Priskiria mokytojams klases pagal jų tvarkaraštį. */
     fun applyTimetableClasses() {
         if (!_state.value.isAdmin) return
+        if (demoBlocked()) return
         viewModelScope.launch {
             _state.update { it.copy(busy = true, notice = null) }
             try {
@@ -828,6 +902,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         ratingCount: Int
     ) {
         if (!_state.value.isAdmin) return notice("Debug meniu skirtas tik administratoriui.", true)
+        if (demoBlocked()) return
         if (password.length < 6) return notice("Slaptažodis turi būti bent 6 simbolių.", true)
         val cleanEmail = email.trim().ifBlank { "test${System.currentTimeMillis() % 100000}@example.com" }
         if (!Patterns.EMAIL_ADDRESS.matcher(cleanEmail).matches()) {
@@ -862,6 +937,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun debugSeedRatings(teacherId: String, count: Int) {
         if (!_state.value.isAdmin) return notice("Debug meniu skirtas tik administratoriui.", true)
+        if (demoBlocked()) return
         if (teacherId.isBlank()) return notice("Pasirinkite mokytoją.", true)
         if (count !in 1..200) return notice("Įrašykite skaičių nuo 1 iki 200.", true)
         viewModelScope.launch {
@@ -915,6 +991,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun debugDeleteAllRatings() {
         if (!_state.value.isAdmin) return
+        if (demoBlocked()) return
         viewModelScope.launch {
             _state.update { it.copy(busy = true, notice = null) }
             try {
@@ -930,6 +1007,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun debugDeleteTeacherRatings(teacherId: String) {
         if (!_state.value.isAdmin) return
+        if (demoBlocked()) return
         if (teacherId.isBlank()) return notice("Pasirinkite mokytoją.", true)
         viewModelScope.launch {
             _state.update { it.copy(busy = true, notice = null) }
@@ -948,6 +1026,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun debugDeleteInvites() {
         if (!_state.value.isAdmin) return
+        if (demoBlocked()) return
         viewModelScope.launch {
             _state.update { it.copy(busy = true, notice = null) }
             try {

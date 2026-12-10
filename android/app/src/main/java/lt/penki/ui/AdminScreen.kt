@@ -102,13 +102,14 @@ fun AdminScreen(
     onDebugRescheduleNotifications: () -> Unit,
     onDebugCancelNotifications: () -> Unit,
     onDebugCheckUpdate: () -> Unit,
+    onSetDemoMode: (Boolean) -> Unit = {},
     onMarkFeedbackRead: (String) -> Unit = {},
     onDeleteFeedback: (String) -> Unit = {}
 ) {
     var tab by remember { mutableIntStateOf(0) }
     val titles = listOf(
         "Mokytojai", "Kvietimai", "Klasės", "Laikai", "Tvarkaraštis",
-        "Sheets", "Statistika", "Atsiliepimai", "Debug"
+        "Sheets", "Statistika", "Atsiliepimai", "Demo", "Debug"
     )
 
     Scaffold(
@@ -123,9 +124,11 @@ fun AdminScreen(
                             color = MaterialTheme.colorScheme.onBackground
                         )
                         Text(
-                            "Mokytojai, klasės ir duomenys",
+                            if (state.demoMode) "Demo režimas – pavyzdiniai duomenys"
+                            else "Mokytojai, klasės ir duomenys",
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = if (state.demoMode) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 },
@@ -219,6 +222,11 @@ fun AdminScreen(
                     feedback = state.feedback,
                     onMarkRead = onMarkFeedbackRead,
                     onDelete = onDeleteFeedback
+                )
+
+                8 -> DemoTab(
+                    state = state,
+                    onSetDemoMode = onSetDemoMode
                 )
 
                 else -> DebugTab(
@@ -1229,6 +1237,70 @@ private fun DebugTab(
     }
 }
 
+
+// ------------------------------------------------------------------ DEMO
+
+@Composable
+private fun DemoTab(
+    state: UiState,
+    onSetDemoMode: (Boolean) -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(bottom = 24.dp)
+    ) {
+        GlassCard(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp)
+        ) {
+            Column(Modifier.padding(16.dp)) {
+                Text("Demo režimas", fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    "Įjungus demo režimą rodomi pavyzdiniai mokytojai, klasės, vertinimai ir " +
+                        "atsiliepimai. Duomenys būna tik šiame telefone – serveryje niekas nesikeičia, " +
+                        "todėl panelę galima saugiai rodyti ir mokyti kitus.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(12.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Switch(
+                        checked = state.demoMode,
+                        onCheckedChange = onSetDemoMode
+                    )
+                    Spacer(Modifier.width(12.dp))
+                    Text(if (state.demoMode) "Demo režimas įjungtas" else "Demo režimas išjungtas")
+                }
+            }
+        }
+
+        GlassCard(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 6.dp)
+        ) {
+            Column(Modifier.padding(16.dp)) {
+                Text("Ką rodo demo režimas", fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.height(8.dp))
+                Text("· Mokytojai: 4 (1 administratorius, 2 mokytojai, 1 laukiantis)")
+                Text("· Klasės: 5a, 6b, 7c, 8a")
+                Text("· Vertinimai: 12 per paskutines 7 dienas")
+                Text("· Kvietimai: 1 galiojantis, 1 panaudotas")
+                Text("· Atsiliepimai: 2 (1 naujas)")
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "Pakeitimai demo režime išjungti. Išjunkite režimą, kad vėl matytumėte tikrus duomenis.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    }
+}
 
 // ------------------------------------------------------------------ ATSILIEPIMAI
 

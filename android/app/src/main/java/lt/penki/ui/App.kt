@@ -156,6 +156,7 @@ fun PenkiApp(viewModel: AppViewModel, openLesson: Int?, onLessonOpened: () -> Un
                 onDebugRescheduleNotifications = viewModel::debugRescheduleNotifications,
                 onDebugCancelNotifications = viewModel::debugCancelNotifications,
                 onDebugCheckUpdate = viewModel::checkUpdateNow,
+                onSetDemoMode = viewModel::setDemoMode,
                 onMarkFeedbackRead = viewModel::markFeedbackRead,
                 onDeleteFeedback = viewModel::deleteFeedback
             )

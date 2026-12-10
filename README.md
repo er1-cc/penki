@@ -22,7 +22,8 @@ Trumpai: **penki – mokytojo dienoraštis klasei. Viena pamoka, vienas balas, v
 
 Naujausią APK rasite puslapyje [Releases](https://github.com/er1-cc/penki/releases):
 
-- [penki-2.3.apk](https://github.com/er1-cc/penki/releases/latest) – naujausia versija (pataisytas tamsios temos tekstas ir kontrastas).
+- [penki-2.4.apk](https://github.com/er1-cc/penki/releases/latest) – naujausia versija (admin panelėje pridėtas demo režimas).
+- [penki-2.3.apk](https://github.com/er1-cc/penki/releases) – pataisytas tamsios temos tekstas ir kontrastas.
 - [penki-2.2.apk](https://github.com/er1-cc/penki/releases) – Material You dizainas: tamsiai žalia + smėlis, toninės kortelės, šviesi ir tamsi tema.
 - [penki-2.1.apk](https://github.com/er1-cc/penki/releases) – ankstesnis „stiklo“ dizainas.
 - Senesnės versijos (`1.0`–`2.0`) taip pat paskelbtos to paties puslapio archyve.
@@ -55,6 +56,8 @@ naujinimų dabar“**.
   - **kvietimai**: sukuriamas vienkartinis 6 simbolių kodas konkrečiam el. paštui (galioja 14 d.),
   - klasių sąrašo valdymas,
   - statistika: bendras vidurkis, vidurkiai pagal klases ir mokytojus, naujausi komentarai,
+  - **demo režimas**: vienu jungikliu rodomi pavyzdiniai mokytojai, klasės, vertinimai ir
+    atsiliepimai – be serverio pakeitimų (žr. 7 skyrių),
   - **debug meniu**: eksperimentinės paskyros, atsitiktinių vertinimų generavimas, diagnostika,
     bandomieji pranešimai, testinių duomenų trynimas (žr. 7 skyrių).
 - **Pranešimai**
@@ -174,7 +177,14 @@ Pranešimai planuojami telefone, todėl:
 - pamokų laikai keičiami **Admin → Laikai** ir saugomi serveryje; telefone jie podėliuojami,
   todėl priminimai veikia ir be interneto (numatytosios reikšmės – `data/Lessons.kt`).
 
-## 7. Debug meniu (tik administratoriui)
+## 7. Demo režimas ir debug meniu (tik administratoriui)
+
+**Admin → Demo** – jungiklis „Demo režimas“. Įjungus rodomi pavyzdiniai duomenys:
+4 mokytojai (vienas laukia patvirtinimo), 4 klasės, 12 vertinimų per paskutines 7 dienas,
+2 kvietimai ir 2 atsiliepimai. Duomenys laikomi tik telefone – į serverį nieko nesiunčiama,
+todėl panelę galima rodyti mokytojams ar mokymuose. Kol režimas įjungtas, visi pakeitimai
+(užrašai, trynimai, kvietimai) yra užblokuoti ir parodo pranešimą. Išjungus režimą programa
+iškart įkelia tikrus duomenis.
 
 **Admin → Debug** – įrankiai testavimui ir demonstracijai. Visi veiksmai daromi su administratoriaus
 sesija per RLS, jokių slaptų raktų programoje nėra.
