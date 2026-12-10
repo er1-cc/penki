@@ -1,0 +1,21 @@
+name: Attach APK to release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/attach-apk.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  attach:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Upload APK to release v2.3
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload v2.3 artifacts/penki-2.3.apk --clobber
