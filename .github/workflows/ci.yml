@@ -19,8 +19,9 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Android SDK
-        uses: android-actions/setup-android@v3
+      # Ubuntu runner jau turi Android SDK; ANDROID_HOME nustatytas.
+      - name: Android SDK versija
+        run: echo "ANDROID_HOME=$ANDROID_HOME" && ls "$ANDROID_HOME/platforms"
 
       - name: Gradle podėlis
         uses: actions/cache@v4
